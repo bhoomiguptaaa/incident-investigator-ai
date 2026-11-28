@@ -1,0 +1,93 @@
+{
+  "generatedAt": "2026-08-21T19:02:08.650Z",
+  "model": "mock",
+  "embeddingModel": "mock",
+  "datasetSize": 56,
+  "splitCounts": {
+    "dev": 32,
+    "validation": 8,
+    "test": 16
+  },
+  "primary": {
+    "caseCount": 16,
+    "top1Accuracy": 0.625,
+    "top3Accuracy": 0.75,
+    "top1TieRate": 0,
+    "evidenceRecallAt5": 0.25,
+    "unsupportedEvidenceRate": 0,
+    "latencyP50Ms": 1,
+    "latencyP95Ms": 3,
+    "averageRequestsPerInvestigation": 6.5625,
+    "failureRate": 0
+  },
+  "ablations": {
+    "a_retrieval_vs_no_retrieval": {
+      "withRetrieval": {
+        "caseCount": 16,
+        "top1Accuracy": 0.625,
+        "top3Accuracy": 0.75,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 0.25,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 1,
+        "latencyP95Ms": 3,
+        "averageRequestsPerInvestigation": 6.5625,
+        "failureRate": 0
+      },
+      "withoutRetrieval": {
+        "caseCount": 16,
+        "top1Accuracy": 0.375,
+        "top3Accuracy": 0.375,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 0.25,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 0,
+        "latencyP95Ms": 1,
+        "averageRequestsPerInvestigation": 5,
+        "failureRate": 0
+      }
+    },
+    "b_history_vs_no_history": {
+      "withHistory": {
+        "caseCount": 16,
+        "top1Accuracy": 0.625,
+        "top3Accuracy": 0.75,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 0.25,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 1,
+        "latencyP95Ms": 3,
+        "averageRequestsPerInvestigation": 6.5625,
+        "failureRate": 0
+      },
+      "withoutHistory": {
+        "caseCount": 16,
+        "top1Accuracy": 0.625,
+        "top3Accuracy": 0.75,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 0.25,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 1,
+        "latencyP95Ms": 1,
+        "averageRequestsPerInvestigation": 6.5625,
+        "failureRate": 0
+      }
+    },
+    "c_ranking_score_vs_model_score": {
+      "rankingScoreTop1Accuracy": 0.625,
+      "modelScoreTop1Accuracy": 0.625
+    },
+    "d_vector_only_vs_hybrid_retrieval": {
+      "vectorOnlyTop1RunbookMatchRate": 0.0625,
+      "hybridTop1RunbookMatchRate": 0.25
+    }
+  },
+  "notes": [
+    "Generated with the default mock LLM/embedding providers (no GEMINI_API_KEY set); this is a baseline for the pipeline's mechanics, not a claim about Gemini's diagnostic quality.",
+    "The mock LLM matches candidate faults by keyword co-occurrence in evidence text, without judging whether a metric's *value* is anomalous. Baseline (non-fault) traffic padding shares metric names like cpu_percent across services, so it can produce plausible-looking false-positive candidates and depress top-1 accuracy relative to a real language model that reasons about magnitudes and trends. Re-running with a real GEMINI_API_KEY is expected to score meaningfully higher.",
+    "evidenceRecallAt5 is computed against the full evidence catalog per case, not only the top 5 retrieved documents, since log/metric evidence is attached directly rather than retrieved by similarity. It is identical across the retrieval-on/off and history-on/off ablation arms in this dataset because this dataset's expectedEvidence tags describe log/metric signal templates (e.g. connection_timeout, cpu_saturation), which are always attached directly and never depend on the retrieval or historical-incident config being varied in ablations A/B -- it is not evidence the matcher is still failing to discriminate (see evidence-tags.ts and its tests for that fix).",
+    "Ablation C compares ranking by the ranking-score heuristic (evidence coverage + retrieval + history + verifier agreement) against ranking by the model's raw self-reported score.",
+    "Ablation A: with this mock provider and n=16 test cases, enabling runbook retrieval raises both top-1 accuracy (withRetrieval vs withoutRetrieval) and top-3 accuracy substantially -- see the ablations block for the exact counts for this run. Treat this as directional at this sample size, not as a precise effect size -- ablation D (hybrid vs. vector-only retrieval quality itself) is a second, independent retrieval signal that should point the same direction.",
+    "primary.top1TieRate is the fraction of test cases where the top-ranked candidate's rankingScore exactly tied another candidate's. Read it alongside top1Accuracy: a high tie rate means the ranking score doesn't have enough dynamic range to separate candidates for this incident, and which candidate ends up ranked first in a tie is decided by a deterministic tiebreak (modelScore, then rootCause alphabetically -- see lib/investigation/pipeline.ts), not by anything measured. A high tie rate is a signal to widen the ranking score's dynamic range, not a bug in the tiebreak itself."
+  ]
+}
