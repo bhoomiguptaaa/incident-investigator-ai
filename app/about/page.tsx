@@ -1,6 +1,6 @@
 import { FeedbackForm } from "@/components/FeedbackForm";
 
-const REPO_URL = "https://github.com/sanskarsri26/Incident_reporter";
+const REPO_URL = "https://github.com/bhoomiguptaaa/incident-investigator-ai";
 
 export default function AboutPage() {
   return (
