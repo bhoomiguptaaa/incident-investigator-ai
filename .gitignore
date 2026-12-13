@@ -8,3 +8,5 @@ coverage/
 .DS_Store
 .claude/
 supabase/.temp/
+data/.eval-checkpoint.json
+data/.eval-checkpoint.json.tmp

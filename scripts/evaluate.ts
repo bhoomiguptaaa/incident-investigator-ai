@@ -12,7 +12,7 @@
  * Run with: npm run evaluate
  */
 import path from "node:path";
-import { writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { getEmbeddingProvider, getLLMProvider } from "@/lib/gemini/index";
 import { createGeminiEmbeddingProvider, createGeminiLLMProvider, type GeminiRetryOptions } from "@/lib/gemini/gemini-provider";
 import { estimateTokenCostUsd, getModelPricing } from "@/lib/gemini/pricing";
@@ -35,6 +35,7 @@ import type { DocumentRecord, Incident } from "@/lib/types";
 const ROOT_DIR = path.resolve(import.meta.dirname, "..");
 const REPORT_PATH = path.resolve(ROOT_DIR, "data", "evaluation-report.json");
 const MARKDOWN_PATH = path.resolve(ROOT_DIR, "EVALUATION.md");
+const CHECKPOINT_PATH = path.resolve(ROOT_DIR, "data", ".eval-checkpoint.json");
 
 const FREE_TIER_RETRY_OPTIONS: GeminiRetryOptions = {
   maxRetries: 6,
@@ -229,6 +230,105 @@ export function resolveBenchmarkModels(_primaryModel?: string, configuredEnvMode
   return [...DEFAULT_BENCHMARK_GEMINI_MODELS];
 }
 
+export interface CheckpointCaseEntry {
+  evalCase: EvaluationCase;
+  resolvedModelVersions: string[];
+  rankingScoreCorrect: boolean;
+  modelScoreCorrect: boolean;
+  rateLimitRetries?: number;
+  totalRetryWaitMs?: number;
+  completedAt: string;
+}
+
+export interface EvaluationCheckpointFile {
+  version: 1;
+  updatedAt: string;
+  entries: Record<string, Record<string, Record<string, CheckpointCaseEntry>>>;
+}
+
+export interface EvalCheckpointStore {
+  path: string;
+  get(modelName: string, ablationName: string, incidentId: string): CheckpointCaseEntry | undefined;
+  set(modelName: string, ablationName: string, incidentId: string, entry: CheckpointCaseEntry): void;
+  clear(): void;
+}
+
+export function parseEvaluateCliArgs(argv: string[] = process.argv.slice(2)): { fresh: boolean } {
+  return {
+    fresh: argv.includes("--fresh"),
+  };
+}
+
+function loadCheckpointFile(checkpointPath: string): EvaluationCheckpointFile {
+  if (!existsSync(checkpointPath)) {
+    return { version: 1, updatedAt: new Date().toISOString(), entries: {} };
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(checkpointPath, "utf8")) as Partial<EvaluationCheckpointFile>;
+    if (parsed && parsed.version === 1 && typeof parsed.entries === "object" && parsed.entries !== null) {
+      return {
+        version: 1,
+        updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : new Date().toISOString(),
+        entries: parsed.entries,
+      };
+    }
+  } catch (error) {
+    console.warn(`[evaluate] Ignoring unreadable checkpoint at ${checkpointPath}:`, error);
+  }
+  return { version: 1, updatedAt: new Date().toISOString(), entries: {} };
+}
+
+function writeCheckpointFileAtomic(checkpointPath: string, data: EvaluationCheckpointFile): void {
+  mkdirSync(path.dirname(checkpointPath), { recursive: true });
+  const tempPath = `${checkpointPath}.tmp`;
+  writeFileSync(tempPath, JSON.stringify(data, null, 2) + "\n");
+  renameSync(tempPath, checkpointPath);
+}
+
+/**
+ * Persists completed (non-failed) per-case results incrementally so long
+ * free-tier runs interrupted by rate limits resume cleanly. Failed cases are
+ * excluded from checkpoint persistence so they retry automatically on resume.
+ */
+export function createEvalCheckpointManager(
+  checkpointPath: string = CHECKPOINT_PATH,
+  options: { fresh?: boolean } = {},
+): EvalCheckpointStore {
+  let state: EvaluationCheckpointFile = options.fresh
+    ? { version: 1, updatedAt: new Date().toISOString(), entries: {} }
+    : loadCheckpointFile(checkpointPath);
+
+  if (options.fresh) {
+    rmSync(checkpointPath, { force: true });
+    rmSync(`${checkpointPath}.tmp`, { force: true });
+  }
+
+  return {
+    path: checkpointPath,
+
+    get(modelName: string, ablationName: string, incidentId: string): CheckpointCaseEntry | undefined {
+      const entry = state.entries[modelName]?.[ablationName]?.[incidentId];
+      if (!entry || entry.evalCase?.failed) return undefined;
+      return entry;
+    },
+
+    set(modelName: string, ablationName: string, incidentId: string, entry: CheckpointCaseEntry): void {
+      if (entry.evalCase.failed) return;
+      state.entries[modelName] ??= {};
+      state.entries[modelName]![ablationName] ??= {};
+      state.entries[modelName]![ablationName]![incidentId] = entry;
+      state.updatedAt = new Date().toISOString();
+      writeCheckpointFileAtomic(checkpointPath, state);
+    },
+
+    clear(): void {
+      state = { version: 1, updatedAt: new Date().toISOString(), entries: {} };
+      rmSync(checkpointPath, { force: true });
+      rmSync(`${checkpointPath}.tmp`, { force: true });
+    },
+  };
+}
+
 function toCaseResults(cases: EvaluationCase[]) {
   return cases.map((c) => ({
     incidentId: c.incidentId,
@@ -248,7 +348,7 @@ async function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function runModelArm(params: {
+export async function runModelArm(params: {
   testManifests: ManifestFile[];
   documents: DocumentRecord[];
   allIncidentSummaries: (excludeId: string) => Array<{ incident: Incident; summary: string }>;
@@ -256,11 +356,16 @@ async function runModelArm(params: {
   embeddingProvider: EmbeddingProvider;
   modelId: string;
   interRequestDelayMs: number;
+  ablationName?: string;
+  checkpoint?: EvalCheckpointStore;
+  getRetryStats?: () => { retries: number; retryWaitMs: number };
 }): Promise<{
   cases: EvaluationCase[];
   resolvedModelVersions: string[];
   rankingScoreCorrect: number;
   modelScoreCorrect: number;
+  rateLimitRetries: number;
+  totalRetryWaitMs: number;
 }> {
   const {
     testManifests,
@@ -270,27 +375,69 @@ async function runModelArm(params: {
     embeddingProvider,
     modelId,
     interRequestDelayMs,
+    ablationName = "primary",
+    checkpoint,
+    getRetryStats,
   } = params;
 
   const cases: EvaluationCase[] = [];
   const resolvedModelVersions = new Set<string>();
   let rankingScoreCorrect = 0;
   let modelScoreCorrect = 0;
+  let rateLimitRetries = 0;
+  let totalRetryWaitMs = 0;
 
   for (let i = 0; i < testManifests.length; i += 1) {
     const manifest = testManifests[i]!;
+    const cached = checkpoint?.get(modelId, ablationName, manifest.incident.id);
+    if (cached) {
+      console.log(`  [${modelId} ${i + 1}/${testManifests.length}] resumed ${manifest.incident.id} (${ablationName})...`);
+      cases.push(cached.evalCase);
+      for (const version of cached.resolvedModelVersions) {
+        resolvedModelVersions.add(version);
+      }
+      if (cached.rankingScoreCorrect) rankingScoreCorrect += 1;
+      if (cached.modelScoreCorrect) modelScoreCorrect += 1;
+      rateLimitRetries += cached.rateLimitRetries ?? 0;
+      totalRetryWaitMs += cached.totalRetryWaitMs ?? 0;
+      continue;
+    }
+
     console.log(`  [${modelId} ${i + 1}/${testManifests.length}] evaluating ${manifest.incident.id}...`);
     const history = allIncidentSummaries(manifest.incident.id);
+    const retriesBefore = getRetryStats?.() ?? { retries: 0, retryWaitMs: 0 };
     const { evalCase, result } = await runCase(manifest, documents, history, llmProvider, embeddingProvider, modelId);
-    cases.push(evalCase);
+    const retriesAfter = getRetryStats?.() ?? { retries: 0, retryWaitMs: 0 };
+    const caseRetries = Math.max(0, retriesAfter.retries - retriesBefore.retries);
+    const caseRetryWaitMs = Math.max(0, retriesAfter.retryWaitMs - retriesBefore.retryWaitMs);
 
+    cases.push(evalCase);
+    rateLimitRetries += caseRetries;
+    totalRetryWaitMs += caseRetryWaitMs;
+
+    let rankingCorrectForCase = false;
+    let modelCorrectForCase = false;
     if (result) {
       for (const version of result.resolvedModelVersions) {
         resolvedModelVersions.add(version);
       }
       const pick = pickForAblationC(result.candidateDiagnostics, faultTruthOf(manifest));
-      if (pick.rankingScoreCorrect) rankingScoreCorrect += 1;
-      if (pick.modelScoreCorrect) modelScoreCorrect += 1;
+      rankingCorrectForCase = pick.rankingScoreCorrect;
+      modelCorrectForCase = pick.modelScoreCorrect;
+      if (rankingCorrectForCase) rankingScoreCorrect += 1;
+      if (modelCorrectForCase) modelScoreCorrect += 1;
+    }
+
+    if (checkpoint && !evalCase.failed) {
+      checkpoint.set(modelId, ablationName, manifest.incident.id, {
+        evalCase,
+        resolvedModelVersions: result?.resolvedModelVersions ?? [],
+        rankingScoreCorrect: rankingCorrectForCase,
+        modelScoreCorrect: modelCorrectForCase,
+        rateLimitRetries: caseRetries,
+        totalRetryWaitMs: caseRetryWaitMs,
+        completedAt: new Date().toISOString(),
+      });
     }
 
     if (interRequestDelayMs > 0 && i < testManifests.length - 1) {
@@ -303,6 +450,8 @@ async function runModelArm(params: {
     resolvedModelVersions: [...resolvedModelVersions],
     rankingScoreCorrect,
     modelScoreCorrect,
+    rateLimitRetries,
+    totalRetryWaitMs,
   };
 }
 
@@ -321,6 +470,12 @@ function logSummary(label: string, summary: EvaluationSummary, retries = 0): voi
 }
 
 async function main() {
+  const { fresh } = parseEvaluateCliArgs();
+  const checkpoint = createEvalCheckpointManager(CHECKPOINT_PATH, { fresh });
+  if (fresh) {
+    console.log(`Cleared evaluation checkpoint at ${CHECKPOINT_PATH} (--fresh).`);
+  }
+
   const manifests = loadManifests();
   const split = createStratifiedSplit(manifests.map((m) => ({ id: m.incident.id, fault: faultTruthOf(m) })));
   const splitByIncidentId = new Map(split.map((s) => [s.incidentId, s.split]));
@@ -374,6 +529,8 @@ async function main() {
       embeddingProvider,
       modelId: primaryModelId,
       interRequestDelayMs: 0,
+      ablationName: "primary",
+      checkpoint,
     });
     primaryCases = primaryArm.cases;
     rankingScoreCorrect = primaryArm.rankingScoreCorrect;
@@ -401,6 +558,8 @@ async function main() {
         embeddingProvider,
         modelId: primaryModelId,
         interRequestDelayMs: 0,
+        ablationName: "ablation_a_without_retrieval",
+        checkpoint,
       })
     ).cases;
 
@@ -413,6 +572,8 @@ async function main() {
         embeddingProvider,
         modelId: primaryModelId,
         interRequestDelayMs: 0,
+        ablationName: "ablation_b_without_history",
+        checkpoint,
       })
     ).cases;
   } else {
@@ -485,6 +646,9 @@ async function main() {
         embeddingProvider,
         modelId,
         interRequestDelayMs,
+        ablationName: "primary",
+        checkpoint,
+        getRetryStats: () => stats,
       });
 
       primaryResultsByModel.set(modelId, {
@@ -503,8 +667,8 @@ async function main() {
         resolvedModelVersions: arm.resolvedModelVersions,
         embeddingModel: embeddingModelName,
         summary: computeEvaluationSummary(arm.cases),
-        rateLimitRetries: stats.retries,
-        totalRetryWaitMs: stats.retryWaitMs,
+        rateLimitRetries: arm.rateLimitRetries,
+        totalRetryWaitMs: arm.totalRetryWaitMs,
         pricingNote: getModelPricing(modelId)?.note,
         caseResults: toCaseResults(arm.cases),
       });
@@ -525,6 +689,9 @@ async function main() {
         embeddingProvider,
         modelId: primaryModelId,
         interRequestDelayMs,
+        ablationName: "ablation_a_without_retrieval",
+        checkpoint,
+        getRetryStats: () => primaryData.stats,
       })
     ).cases;
 
@@ -538,6 +705,9 @@ async function main() {
         embeddingProvider,
         modelId: primaryModelId,
         interRequestDelayMs,
+        ablationName: "ablation_b_without_history",
+        checkpoint,
+        getRetryStats: () => primaryData.stats,
       })
     ).cases;
   }
@@ -614,4 +784,4 @@ if (process.argv[1] === import.meta.filename) {
   });
 }
 
-export { loadManifests, loadEmbeddedDocuments };
+export { CHECKPOINT_PATH, loadManifests, loadEmbeddedDocuments };

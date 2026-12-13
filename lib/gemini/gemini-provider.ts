@@ -96,6 +96,22 @@ function parseJsonPayload(rawText: string): unknown {
   return JSON.parse(fenced ? fenced[1]! : trimmed);
 }
 
+/**
+ * Normalizes bare top-level JSON arrays into the expected wrapper object
+ * before Zod validation. Lightweight models occasionally emit `[...]` directly
+ * instead of `{"candidates":...}`, `{"confirmedEvidenceIds":...}`, or
+ * `{"actions":...}` when `responseSchema` is omitted for Gemini/Gemma compatibility.
+ */
+function parseWrappedResponse<T extends Record<string, unknown>>(
+  rawText: string,
+  wrapperKey: string,
+  schema: z.ZodType<T>,
+): T {
+  const payload = parseJsonPayload(rawText);
+  const normalized = Array.isArray(payload) ? { [wrapperKey]: payload } : payload;
+  return schema.parse(normalized);
+}
+
 async function fetchWithRetry(
   fetchImpl: FetchFn,
   url: string,
@@ -257,44 +273,30 @@ export function createGeminiLLMProvider({
   fetchImpl = fetch,
   retry,
 }: GeminiLLMProviderOptions): LLMProvider {
+  async function generateStructured<T extends Record<string, unknown>>(
+    prompt: string,
+    wrapperKey: string,
+    schema: z.ZodType<T>,
+  ): Promise<T & { usage?: TokenUsage; modelVersion?: string }> {
+    const { text, usage, modelVersion } = await callGenerateContent(fetchImpl, apiKey, model, prompt, retry);
+    const parsed = parseWrappedResponse(text, wrapperKey, schema);
+    return { ...parsed, ...(usage ? { usage } : {}), ...(modelVersion ? { modelVersion } : {}) };
+  }
+
   return {
     name: "gemini",
     model,
 
-    async generateCandidates(input: GenerateCandidatesInput): Promise<GenerateCandidatesOutput> {
-      const { text, usage, modelVersion } = await callGenerateContent(
-        fetchImpl,
-        apiKey,
-        model,
-        buildCandidatesPrompt(input),
-        retry,
-      );
-      const parsed = candidatesResponseSchema.parse(parseJsonPayload(text));
-      return { ...parsed, ...(usage ? { usage } : {}), ...(modelVersion ? { modelVersion } : {}) };
+    generateCandidates(input: GenerateCandidatesInput): Promise<GenerateCandidatesOutput> {
+      return generateStructured(buildCandidatesPrompt(input), "candidates", candidatesResponseSchema);
     },
 
-    async verifyCandidate(input: VerifyCandidateInput): Promise<VerifyCandidateOutput> {
-      const { text, usage, modelVersion } = await callGenerateContent(
-        fetchImpl,
-        apiKey,
-        model,
-        buildVerifyPrompt(input),
-        retry,
-      );
-      const parsed = verifyResponseSchema.parse(parseJsonPayload(text));
-      return { ...parsed, ...(usage ? { usage } : {}), ...(modelVersion ? { modelVersion } : {}) };
+    verifyCandidate(input: VerifyCandidateInput): Promise<VerifyCandidateOutput> {
+      return generateStructured(buildVerifyPrompt(input), "confirmedEvidenceIds", verifyResponseSchema);
     },
 
-    async generateActions(input: GenerateActionsInput): Promise<GenerateActionsOutput> {
-      const { text, usage, modelVersion } = await callGenerateContent(
-        fetchImpl,
-        apiKey,
-        model,
-        buildActionsPrompt(input),
-        retry,
-      );
-      const parsed = actionsResponseSchema.parse(parseJsonPayload(text));
-      return { ...parsed, ...(usage ? { usage } : {}), ...(modelVersion ? { modelVersion } : {}) };
+    generateActions(input: GenerateActionsInput): Promise<GenerateActionsOutput> {
+      return generateStructured(buildActionsPrompt(input), "actions", actionsResponseSchema);
     },
   };
 }
