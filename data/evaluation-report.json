@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-08-21T19:02:08.650Z",
-  "model": "mock",
-  "embeddingModel": "mock",
+  "generatedAt": "2026-12-13T20:18:07.704Z",
+  "model": "gemini-3.1-flash-lite",
+  "embeddingModel": "gemini-embedding-001",
   "datasetSize": 56,
   "splitCounts": {
     "dev": 32,
@@ -10,84 +10,977 @@
   },
   "primary": {
     "caseCount": 16,
-    "top1Accuracy": 0.625,
-    "top3Accuracy": 0.75,
-    "top1TieRate": 0,
-    "evidenceRecallAt5": 0.25,
+    "top1Accuracy": 0.75,
+    "top3Accuracy": 1,
+    "top1TieRate": 0.1875,
+    "evidenceRecallAt5": 0.3125,
+    "citedEvidenceRecall": 0.26041666666666663,
     "unsupportedEvidenceRate": 0,
-    "latencyP50Ms": 1,
-    "latencyP95Ms": 3,
-    "averageRequestsPerInvestigation": 6.5625,
+    "latencyP50Ms": 9114,
+    "latencyP95Ms": 54696,
+    "averageRequestsPerInvestigation": 6.25,
+    "averagePromptTokensPerInvestigation": 20258.1875,
+    "averageCompletionTokensPerInvestigation": 541.0625,
+    "averageThinkingTokensPerInvestigation": 0,
+    "averageTotalTokensPerInvestigation": 20799.25,
+    "estimatedCostPerInvestigationUsd": 0.005876140625,
+    "totalEstimatedCostUsd": 0.09401825,
     "failureRate": 0
   },
+  "heuristicBaseline": {
+    "caseCount": 16,
+    "top1Accuracy": 0.25,
+    "top3Accuracy": 0.875,
+    "top1TieRate": 0.375,
+    "evidenceRecallAt5": 0.25,
+    "citedEvidenceRecall": 0.20833333333333331,
+    "unsupportedEvidenceRate": 0,
+    "latencyP50Ms": 0,
+    "latencyP95Ms": 4,
+    "averageRequestsPerInvestigation": 0,
+    "averagePromptTokensPerInvestigation": 0,
+    "averageCompletionTokensPerInvestigation": 0,
+    "averageThinkingTokensPerInvestigation": 0,
+    "averageTotalTokensPerInvestigation": 0,
+    "estimatedCostPerInvestigationUsd": 0,
+    "totalEstimatedCostUsd": 0,
+    "failureRate": 0
+  },
+  "benchmarks": [
+    {
+      "id": "heuristic-baseline",
+      "label": "Heuristic Baseline (per-service error/anomaly count)",
+      "kind": "heuristic",
+      "model": "heuristic-baseline",
+      "embeddingModel": null,
+      "summary": {
+        "caseCount": 16,
+        "top1Accuracy": 0.25,
+        "top3Accuracy": 0.875,
+        "top1TieRate": 0.375,
+        "evidenceRecallAt5": 0.25,
+        "citedEvidenceRecall": 0.20833333333333331,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 0,
+        "latencyP95Ms": 4,
+        "averageRequestsPerInvestigation": 0,
+        "averagePromptTokensPerInvestigation": 0,
+        "averageCompletionTokensPerInvestigation": 0,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 0,
+        "estimatedCostPerInvestigationUsd": 0,
+        "totalEstimatedCostUsd": 0,
+        "failureRate": 0
+      },
+      "rateLimitRetries": 0,
+      "totalRetryWaitMs": 0,
+      "pricingNote": "Local deterministic non-LLM heuristic ($0.00)",
+      "caseResults": [
+        {
+          "incidentId": "INC-0002",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "worker_backlog"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 4,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0005",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "bad_config_deploy"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0012",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "db_slow_query",
+            "bad_config_deploy"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0013",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "db_slow_query",
+            "bad_config_deploy"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0017",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0021",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0025",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0027",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0032",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "bad_config_deploy",
+            "redis_unavailable"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0034",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "bad_config_deploy",
+            "redis_unavailable"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0037",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "redis_unavailable",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0041",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "redis_unavailable",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0044",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "worker_backlog"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0046",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "worker_backlog"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0055",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0056",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        }
+      ]
+    },
+    {
+      "id": "gemini-2.5-flash",
+      "label": "gemini-2.5-flash",
+      "kind": "llm",
+      "model": "gemini-2.5-flash",
+      "resolvedModelVersions": [
+        "gemini-3.5-flash-lite"
+      ],
+      "embeddingModel": "gemini-embedding-001",
+      "summary": {
+        "caseCount": 16,
+        "top1Accuracy": 0.9375,
+        "top3Accuracy": 1,
+        "top1TieRate": 0.125,
+        "evidenceRecallAt5": 0.3125,
+        "citedEvidenceRecall": 0.23958333333333331,
+        "unsupportedEvidenceRate": 0.011695906432748537,
+        "latencyP50Ms": 5631,
+        "latencyP95Ms": 47570,
+        "averageRequestsPerInvestigation": 5.875,
+        "averagePromptTokensPerInvestigation": 18468.125,
+        "averageCompletionTokensPerInvestigation": 456.75,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 18924.875,
+        "estimatedCostPerInvestigationUsd": 0.0030442687499999993,
+        "totalEstimatedCostUsd": 0.04870829999999999,
+        "failureRate": 0
+      },
+      "rateLimitRetries": 3,
+      "totalRetryWaitMs": 110000,
+      "pricingNote": "Gemini 2.5 Flash standard rate ($0.15/1M input, $0.60/1M non-thinking output, $3.50/1M thinking output)",
+      "caseResults": [
+        {
+          "incidentId": "INC-0002",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 2583,
+          "totalTokens": 14548,
+          "estimatedCostUsd": 0.0022776,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0005",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "dependency_timeout"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 4316,
+          "totalTokens": 19485,
+          "estimatedCostUsd": 0.0030743999999999997,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0012",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_slow_query",
+          "predictedTop3": [
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 3893,
+          "totalTokens": 14583,
+          "estimatedCostUsd": 0.0023346,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0013",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_slow_query",
+          "predictedTop3": [
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 3721,
+          "totalTokens": 14957,
+          "estimatedCostUsd": 0.00250185,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0017",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "memory_leak",
+          "predictedTop3": [
+            "memory_leak",
+            "dependency_timeout",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 16955,
+          "totalTokens": 25022,
+          "estimatedCostUsd": 0.0042582,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0021",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 34516,
+          "totalTokens": 20106,
+          "estimatedCostUsd": 0.0034632,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0025",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "worker_backlog",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 5631,
+          "totalTokens": 24271,
+          "estimatedCostUsd": 0.0038499000000000003,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0027",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "db_connection_pool_exhaustion",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 7371,
+          "totalTokens": 24341,
+          "estimatedCostUsd": 0.0038937,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0032",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "dependency_timeout"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 46181,
+          "totalTokens": 19349,
+          "estimatedCostUsd": 0.0030548999999999997,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0034",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 3584,
+          "totalTokens": 14497,
+          "estimatedCostUsd": 0.00228075,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0037",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "redis_unavailable",
+          "predictedTop3": [
+            "redis_unavailable",
+            "db_connection_pool_exhaustion",
+            "memory_leak"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 5222,
+          "totalTokens": 24106,
+          "estimatedCostUsd": 0.0038742,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0041",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "redis_unavailable",
+          "predictedTop3": [
+            "redis_unavailable"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 2661,
+          "totalTokens": 14402,
+          "estimatedCostUsd": 0.0022835999999999998,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0044",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "worker_backlog",
+          "predictedTop3": [
+            "worker_backlog"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 47570,
+          "totalTokens": 14797,
+          "estimatedCostUsd": 0.0023432999999999995,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0046",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "worker_backlog",
+          "predictedTop3": [
+            "worker_backlog",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 5810,
+          "totalTokens": 24743,
+          "estimatedCostUsd": 0.00395085,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0055",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 6931,
+          "totalTokens": 19194,
+          "estimatedCostUsd": 0.00301185,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0056",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 10137,
+          "totalTokens": 14397,
+          "estimatedCostUsd": 0.0022554,
+          "failed": false
+        }
+      ]
+    },
+    {
+      "id": "gemini-3.1-flash-lite",
+      "label": "gemini-3.1-flash-lite",
+      "kind": "llm",
+      "model": "gemini-3.1-flash-lite",
+      "resolvedModelVersions": [
+        "gemini-3.1-flash-lite"
+      ],
+      "embeddingModel": "gemini-embedding-001",
+      "summary": {
+        "caseCount": 16,
+        "top1Accuracy": 0.75,
+        "top3Accuracy": 1,
+        "top1TieRate": 0.1875,
+        "evidenceRecallAt5": 0.3125,
+        "citedEvidenceRecall": 0.26041666666666663,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 9114,
+        "latencyP95Ms": 54696,
+        "averageRequestsPerInvestigation": 6.25,
+        "averagePromptTokensPerInvestigation": 20258.1875,
+        "averageCompletionTokensPerInvestigation": 541.0625,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 20799.25,
+        "estimatedCostPerInvestigationUsd": 0.005876140625,
+        "totalEstimatedCostUsd": 0.09401825,
+        "failureRate": 0
+      },
+      "rateLimitRetries": 3,
+      "totalRetryWaitMs": 105000,
+      "pricingNote": "Gemini 3.1 Flash-Lite standard rate ($0.25/1M input, $1.50/1M output incl. thinking)",
+      "caseResults": [
+        {
+          "incidentId": "INC-0002",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "dependency_timeout"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 11771,
+          "totalTokens": 19406,
+          "estimatedCostUsd": 0.00524525,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0005",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 8501,
+          "totalTokens": 19525,
+          "estimatedCostUsd": 0.00535875,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0012",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_slow_query",
+          "predictedTop3": [
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 8701,
+          "totalTokens": 14944,
+          "estimatedCostUsd": 0.0044885,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0013",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_slow_query",
+          "predictedTop3": [
+            "db_slow_query",
+            "dependency_timeout"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 4900,
+          "totalTokens": 19771,
+          "estimatedCostUsd": 0.0057715,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0017",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 9114,
+          "totalTokens": 20260,
+          "estimatedCostUsd": 0.00640375,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0021",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "memory_leak",
+          "predictedTop3": [
+            "memory_leak",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 54696,
+          "totalTokens": 24899,
+          "estimatedCostUsd": 0.0075835,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0025",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "worker_backlog",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 12332,
+          "totalTokens": 24739,
+          "estimatedCostUsd": 0.00715225,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0027",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "db_connection_pool_exhaustion",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 7467,
+          "totalTokens": 24376,
+          "estimatedCostUsd": 0.006804,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0032",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "cpu_spike"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 38569,
+          "totalTokens": 19367,
+          "estimatedCostUsd": 0.00529175,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0034",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "dependency_timeout"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 5012,
+          "totalTokens": 19343,
+          "estimatedCostUsd": 0.00528825,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0037",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "redis_unavailable",
+          "predictedTop3": [
+            "redis_unavailable",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 11372,
+          "totalTokens": 19272,
+          "estimatedCostUsd": 0.00535425,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0041",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "redis_unavailable",
+          "predictedTop3": [
+            "redis_unavailable",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 8088,
+          "totalTokens": 19274,
+          "estimatedCostUsd": 0.00538225,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0044",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "worker_backlog",
+            "db_slow_query"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 36457,
+          "totalTokens": 24631,
+          "estimatedCostUsd": 0.00677275,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0046",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "worker_backlog",
+          "predictedTop3": [
+            "worker_backlog",
+            "dependency_timeout"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 9830,
+          "totalTokens": 19796,
+          "estimatedCostUsd": 0.00545275,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0055",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 9624,
+          "totalTokens": 19194,
+          "estimatedCostUsd": 0.00516225,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-0056",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 8191,
+          "totalTokens": 23991,
+          "estimatedCostUsd": 0.0065065,
+          "failed": false
+        }
+      ]
+    }
+  ],
   "ablations": {
     "a_retrieval_vs_no_retrieval": {
       "withRetrieval": {
         "caseCount": 16,
-        "top1Accuracy": 0.625,
-        "top3Accuracy": 0.75,
-        "top1TieRate": 0,
-        "evidenceRecallAt5": 0.25,
+        "top1Accuracy": 0.75,
+        "top3Accuracy": 1,
+        "top1TieRate": 0.1875,
+        "evidenceRecallAt5": 0.3125,
+        "citedEvidenceRecall": 0.26041666666666663,
         "unsupportedEvidenceRate": 0,
-        "latencyP50Ms": 1,
-        "latencyP95Ms": 3,
-        "averageRequestsPerInvestigation": 6.5625,
+        "latencyP50Ms": 9114,
+        "latencyP95Ms": 54696,
+        "averageRequestsPerInvestigation": 6.25,
+        "averagePromptTokensPerInvestigation": 20258.1875,
+        "averageCompletionTokensPerInvestigation": 541.0625,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 20799.25,
+        "estimatedCostPerInvestigationUsd": 0.005876140625,
+        "totalEstimatedCostUsd": 0.09401825,
         "failureRate": 0
       },
       "withoutRetrieval": {
         "caseCount": 16,
-        "top1Accuracy": 0.375,
-        "top3Accuracy": 0.375,
-        "top1TieRate": 0,
+        "top1Accuracy": 0.625,
+        "top3Accuracy": 1,
+        "top1TieRate": 0.125,
         "evidenceRecallAt5": 0.25,
+        "citedEvidenceRecall": 0.13541666666666666,
         "unsupportedEvidenceRate": 0,
-        "latencyP50Ms": 0,
-        "latencyP95Ms": 1,
-        "averageRequestsPerInvestigation": 5,
+        "latencyP50Ms": 11263,
+        "latencyP95Ms": 36045,
+        "averageRequestsPerInvestigation": 6.3125,
+        "averagePromptTokensPerInvestigation": 19269.25,
+        "averageCompletionTokensPerInvestigation": 463.0625,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 19732.3125,
+        "estimatedCostPerInvestigationUsd": 0.0055119062499999994,
+        "totalEstimatedCostUsd": 0.08819049999999999,
         "failureRate": 0
       }
     },
     "b_history_vs_no_history": {
       "withHistory": {
         "caseCount": 16,
-        "top1Accuracy": 0.625,
-        "top3Accuracy": 0.75,
-        "top1TieRate": 0,
-        "evidenceRecallAt5": 0.25,
+        "top1Accuracy": 0.75,
+        "top3Accuracy": 1,
+        "top1TieRate": 0.1875,
+        "evidenceRecallAt5": 0.3125,
+        "citedEvidenceRecall": 0.26041666666666663,
         "unsupportedEvidenceRate": 0,
-        "latencyP50Ms": 1,
-        "latencyP95Ms": 3,
-        "averageRequestsPerInvestigation": 6.5625,
+        "latencyP50Ms": 9114,
+        "latencyP95Ms": 54696,
+        "averageRequestsPerInvestigation": 6.25,
+        "averagePromptTokensPerInvestigation": 20258.1875,
+        "averageCompletionTokensPerInvestigation": 541.0625,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 20799.25,
+        "estimatedCostPerInvestigationUsd": 0.005876140625,
+        "totalEstimatedCostUsd": 0.09401825,
         "failureRate": 0
       },
       "withoutHistory": {
         "caseCount": 16,
         "top1Accuracy": 0.625,
-        "top3Accuracy": 0.75,
-        "top1TieRate": 0,
-        "evidenceRecallAt5": 0.25,
+        "top3Accuracy": 1,
+        "top1TieRate": 0.125,
+        "evidenceRecallAt5": 0.3125,
+        "citedEvidenceRecall": 0.14583333333333331,
         "unsupportedEvidenceRate": 0,
-        "latencyP50Ms": 1,
-        "latencyP95Ms": 1,
-        "averageRequestsPerInvestigation": 6.5625,
+        "latencyP50Ms": 9727,
+        "latencyP95Ms": 42065,
+        "averageRequestsPerInvestigation": 6.3125,
+        "averagePromptTokensPerInvestigation": 20258,
+        "averageCompletionTokensPerInvestigation": 449.875,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 20707.875,
+        "estimatedCostPerInvestigationUsd": 0.0057393125000000005,
+        "totalEstimatedCostUsd": 0.09182900000000001,
         "failureRate": 0
       }
     },
     "c_ranking_score_vs_model_score": {
-      "rankingScoreTop1Accuracy": 0.625,
-      "modelScoreTop1Accuracy": 0.625
+      "rankingScoreTop1Accuracy": 0.75,
+      "modelScoreTop1Accuracy": 1
     },
     "d_vector_only_vs_hybrid_retrieval": {
-      "vectorOnlyTop1RunbookMatchRate": 0.0625,
+      "vectorOnlyTop1RunbookMatchRate": 0.25,
       "hybridTop1RunbookMatchRate": 0.25
     }
   },
   "notes": [
-    "Generated with the default mock LLM/embedding providers (no GEMINI_API_KEY set); this is a baseline for the pipeline's mechanics, not a claim about Gemini's diagnostic quality.",
-    "The mock LLM matches candidate faults by keyword co-occurrence in evidence text, without judging whether a metric's *value* is anomalous. Baseline (non-fault) traffic padding shares metric names like cpu_percent across services, so it can produce plausible-looking false-positive candidates and depress top-1 accuracy relative to a real language model that reasons about magnitudes and trends. Re-running with a real GEMINI_API_KEY is expected to score meaningfully higher.",
-    "evidenceRecallAt5 is computed against the full evidence catalog per case, not only the top 5 retrieved documents, since log/metric evidence is attached directly rather than retrieved by similarity. It is identical across the retrieval-on/off and history-on/off ablation arms in this dataset because this dataset's expectedEvidence tags describe log/metric signal templates (e.g. connection_timeout, cpu_saturation), which are always attached directly and never depend on the retrieval or historical-incident config being varied in ablations A/B -- it is not evidence the matcher is still failing to discriminate (see evidence-tags.ts and its tests for that fix).",
-    "Ablation C compares ranking by the ranking-score heuristic (evidence coverage + retrieval + history + verifier agreement) against ranking by the model's raw self-reported score.",
-    "Ablation A: with this mock provider and n=16 test cases, enabling runbook retrieval raises both top-1 accuracy (withRetrieval vs withoutRetrieval) and top-3 accuracy substantially -- see the ablations block for the exact counts for this run. Treat this as directional at this sample size, not as a precise effect size -- ablation D (hybrid vs. vector-only retrieval quality itself) is a second, independent retrieval signal that should point the same direction.",
-    "primary.top1TieRate is the fraction of test cases where the top-ranked candidate's rankingScore exactly tied another candidate's. Read it alongside top1Accuracy: a high tie rate means the ranking score doesn't have enough dynamic range to separate candidates for this incident, and which candidate ends up ranked first in a tie is decided by a deterministic tiebreak (modelScore, then rootCause alphabetically -- see lib/investigation/pipeline.ts), not by anything measured. A high tie rate is a signal to widen the ranking score's dynamic range, not a bug in the tiebreak itself."
+    "Benchmarked against the real Gemini API on the held-out test split (n=16) alongside the deterministic non-LLM heuristic baseline.",
+    "Gemini 2.5 Pro (gemini-2.5-pro) returned HTTP 404 (no longer available to new users), Pro preview / Gemini 4 Pro tiers had free-tier quota limit: 0, and gemini-3.6-flash had a 20 requests/day free-tier cap, so the live benchmark compares gemini-2.5-flash vs. gemini-3.1-flash-lite (primary ablation arm: gemini-3.1-flash-lite) vs. the non-LLM heuristic baseline.",
+    "Heuristic baseline ranks candidate root causes strictly from per-service raw log error/warning volume and time-series metric anomalies mapped across the static service topology (zero LLM calls, zero embeddings, $0.00 cost).",
+    "Estimated token cost per investigation applies published Gemini API standard paid-tier USD rates (ai.google.dev/gemini-api/docs/pricing) to measured prompt, output, and thinking token counts from usageMetadata; actual free-tier out-of-pocket spend is $0.",
+    "evidenceRecallAt5 is computed against the full evidence catalog per case (preserving the pipeline contract), while citedEvidenceRecall measures expected evidence tag coverage within the top prediction's cited evidence items.",
+    "Embeddings for the 11 runbooks, 56 historical incident summaries, and 16 test incident queries were pre-warmed and memoized in scripts/evaluate.ts so all benchmarked models experienced identical retrieval latency."
   ]
 }

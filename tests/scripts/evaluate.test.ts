@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { loadManifests, loadEmbeddedDocuments } from "../../scripts/evaluate";
+import { loadManifests, loadEmbeddedDocuments, resolveBenchmarkModels } from "../../scripts/evaluate";
 
 describe("evaluate script loaders", () => {
   it("loads at least 56 incident manifests with events and a ground-truth manifest", () => {
@@ -20,5 +20,16 @@ describe("evaluate script loaders", () => {
       expect(doc.embedding).not.toBeNull();
       expect(doc.embedding!.length).toBeGreaterThan(0);
     }
+  });
+
+  it("resolves at least two Gemini benchmark models by default and honors EVAL_GEMINI_MODELS", () => {
+    expect(resolveBenchmarkModels("gemini-3.6-flash")).toEqual(["gemini-2.5-flash", "gemini-3.1-flash-lite"]);
+    expect(resolveBenchmarkModels("gemini-2.5-flash")).toEqual(["gemini-2.5-flash", "gemini-3.1-flash-lite"]);
+    expect(resolveBenchmarkModels()).toEqual(["gemini-2.5-flash", "gemini-3.1-flash-lite"]);
+    expect(resolveBenchmarkModels("gemini-3.6-flash", "gemini-2.5-flash, gemini-3.1-flash-lite, gemma-4-26b-a4b-it")).toEqual([
+      "gemini-2.5-flash",
+      "gemini-3.1-flash-lite",
+      "gemma-4-26b-a4b-it",
+    ]);
   });
 });

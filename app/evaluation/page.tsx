@@ -15,6 +15,11 @@ function ms(value: number): string {
   return `${value.toFixed(0)}ms`;
 }
 
+function usd(value: number | undefined): string {
+  const n = value ?? 0;
+  return n === 0 ? "$0.00" : `$${n.toFixed(5)}`;
+}
+
 function SummaryComparisonChart({
   title,
   before,
@@ -99,6 +104,44 @@ export default function EvaluationPage() {
         <h2 className="text-sm font-semibold text-slate-200">Accuracy vs. evidence recall</h2>
         <AccuracyBarChart data={topKData} />
       </section>
+
+      {report.benchmarks && report.benchmarks.length > 0 ? (
+        <section className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
+          <h2 className="text-sm font-semibold text-slate-200">Model &amp; heuristic baseline comparison</h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-xs text-slate-300">
+              <thead className="border-b border-slate-800 text-slate-400">
+                <tr>
+                  <th className="py-2 pr-4">Evaluator</th>
+                  <th className="py-2 pr-4 text-right">Top-1</th>
+                  <th className="py-2 pr-4 text-right">Top-3</th>
+                  <th className="py-2 pr-4 text-right">Evidence recall</th>
+                  <th className="py-2 pr-4 text-right">P50 / P95 latency</th>
+                  <th className="py-2 pr-4 text-right">Avg tokens</th>
+                  <th className="py-2 text-right">Est. cost / inv</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {report.benchmarks.map((entry) => (
+                  <tr key={entry.id}>
+                    <td className="py-2 pr-4 font-medium text-slate-100">{entry.label}</td>
+                    <td className="py-2 pr-4 text-right">{pct(entry.summary.top1Accuracy)}</td>
+                    <td className="py-2 pr-4 text-right">{pct(entry.summary.top3Accuracy)}</td>
+                    <td className="py-2 pr-4 text-right">{pct(entry.summary.evidenceRecallAt5)}</td>
+                    <td className="py-2 pr-4 text-right">
+                      {ms(entry.summary.latencyP50Ms)} / {ms(entry.summary.latencyP95Ms)}
+                    </td>
+                    <td className="py-2 pr-4 text-right">
+                      {Math.round(entry.summary.averageTotalTokensPerInvestigation ?? 0).toLocaleString()}
+                    </td>
+                    <td className="py-2 text-right">{usd(entry.summary.estimatedCostPerInvestigationUsd)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
 
       <section className="flex flex-col gap-6">
         <h2 className="text-lg font-semibold text-slate-100">Ablation experiments</h2>

@@ -86,4 +86,35 @@ describe("computeEvaluationSummary", () => {
     ]);
     expect(summary.top1TieRate).toBeCloseTo(0.5, 10);
   });
+
+  it("computes average token counts, estimated cost per investigation, and cited evidence recall", () => {
+    const summary = computeEvaluationSummary([
+      baseCase({
+        expectedEvidenceTags: ["connection_timeout", "worker_retry"],
+        citedEvidenceSummaries: ["payment-service: connection timeout waiting for pool"],
+        promptTokens: 1000,
+        completionTokens: 100,
+        thinkingTokens: 50,
+        totalTokens: 1150,
+        estimatedCostUsd: 0.002,
+      }),
+      baseCase({
+        expectedEvidenceTags: ["connection_timeout"],
+        citedEvidenceSummaries: ["payment-service: connection timeout waiting for pool"],
+        promptTokens: 3000,
+        completionTokens: 300,
+        thinkingTokens: 150,
+        totalTokens: 3450,
+        estimatedCostUsd: 0.006,
+      }),
+    ]);
+
+    expect(summary.citedEvidenceRecall).toBeCloseTo(0.75, 10);
+    expect(summary.averagePromptTokensPerInvestigation).toBe(2000);
+    expect(summary.averageCompletionTokensPerInvestigation).toBe(200);
+    expect(summary.averageThinkingTokensPerInvestigation).toBe(100);
+    expect(summary.averageTotalTokensPerInvestigation).toBe(2300);
+    expect(summary.estimatedCostPerInvestigationUsd).toBeCloseTo(0.004, 10);
+    expect(summary.totalEstimatedCostUsd).toBeCloseTo(0.008, 10);
+  });
 });

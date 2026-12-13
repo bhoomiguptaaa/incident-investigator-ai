@@ -83,6 +83,127 @@ describe("createGeminiLLMProvider", () => {
     const result = await provider.generateActions({ incidentSummary: "x", finalRootCause: "y", evidenceCatalog: [] });
     expect(result.actions).toEqual(["inspect connections"]);
   });
+
+  it("extracts usageMetadata including thinking tokens and modelVersion", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      jsonResponse({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: '```json\n{"candidates":[{"rootCause":"cpu_spike","score":0.85,"supportingEvidenceIds":["LOG-1"],"contradictingEvidenceIds":[]}]}\n```',
+                },
+              ],
+            },
+          },
+        ],
+        usageMetadata: {
+          promptTokenCount: 1200,
+          candidatesTokenCount: 90,
+          thoughtsTokenCount: 210,
+          totalTokenCount: 1500,
+        },
+        modelVersion: "gemini-3.6-flash",
+      }),
+    );
+    const provider = createGeminiLLMProvider({ apiKey: "test-key", model: "gemini-3.6-flash", fetchImpl });
+
+    const result = await provider.generateCandidates({ incidentSummary: "cpu", evidenceCatalog: [], maxCandidates: 3 });
+    expect(result.candidates[0]?.rootCause).toBe("cpu_spike");
+    expect(result.usage).toEqual({
+      promptTokens: 1200,
+      completionTokens: 90,
+      thinkingTokens: 210,
+      totalTokens: 1500,
+    });
+    expect(result.modelVersion).toBe("gemini-3.6-flash");
+  });
+
+  it("ignores thought parts when extracting JSON from thinking-capable models", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      jsonResponse({
+        candidates: [
+          {
+            content: {
+              parts: [
+                { text: "Let me think step by step...", thought: true },
+                { text: '{"actions":["restart service"]}' },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    const provider = createGeminiLLMProvider({ apiKey: "test-key", model: "gemma-4-31b-it", fetchImpl });
+
+    const result = await provider.generateActions({ incidentSummary: "x", finalRootCause: "y", evidenceCatalog: [] });
+    expect(result.actions).toEqual(["restart service"]);
+  });
+
+  it("retries transient 429 rate limits with exponential backoff and respects Retry-After hints", async () => {
+    const sleepCalls: number[] = [];
+    const retryEvents: Array<{ attempt: number; status?: number; delayMs: number }> = [];
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 429,
+        headers: new Headers({ "retry-after": "2" }),
+        text: async () => "rate limited",
+      } as Response)
+      .mockResolvedValueOnce(
+        jsonResponse({ error: { message: "Quota exceeded. Please retry in 1.5s." } }, false, 429),
+      )
+      .mockResolvedValueOnce(
+        generateContentResponse({
+          candidates: [{ rootCause: "memory_leak", score: 0.9, supportingEvidenceIds: [], contradictingEvidenceIds: [] }],
+        }),
+      );
+
+    const provider = createGeminiLLMProvider({
+      apiKey: "test-key",
+      fetchImpl,
+      retry: {
+        maxRetries: 3,
+        initialDelayMs: 500,
+        jitterRatio: 0,
+        sleepImpl: async (ms) => {
+          sleepCalls.push(ms);
+        },
+        onRetry: (info) => retryEvents.push(info),
+      },
+    });
+
+    const result = await provider.generateCandidates({ incidentSummary: "oom", evidenceCatalog: [], maxCandidates: 1 });
+    expect(result.candidates[0]?.rootCause).toBe("memory_leak");
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(sleepCalls).toEqual([2000, 1500]);
+    expect(retryEvents).toHaveLength(2);
+  });
+
+  it("fails fast without retrying when free-tier quota limit is permanently 0", async () => {
+    const sleepImpl = vi.fn().mockResolvedValue(undefined);
+    const fetchImpl = vi.fn().mockResolvedValue(
+      jsonResponse(
+        { error: { message: "Quota exceeded for metric: generate_content_free_tier_requests, limit: 0. Please retry in 12h." } },
+        false,
+        429,
+      ),
+    );
+
+    const provider = createGeminiLLMProvider({
+      apiKey: "test-key",
+      fetchImpl,
+      retry: { maxRetries: 5, initialDelayMs: 1000, sleepImpl },
+    });
+
+    await expect(
+      provider.generateCandidates({ incidentSummary: "x", evidenceCatalog: [], maxCandidates: 1 }),
+    ).rejects.toThrow(/429/);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(sleepImpl).not.toHaveBeenCalled();
+  });
 });
 
 describe("createGeminiEmbeddingProvider", () => {

@@ -28,8 +28,17 @@ export interface GenerateCandidatesInput {
   validRootCauses?: string[];
 }
 
+export interface TokenUsage {
+  promptTokens: number;
+  completionTokens: number;
+  thinkingTokens: number;
+  totalTokens: number;
+}
+
 export interface GenerateCandidatesOutput {
   candidates: RawCandidate[];
+  usage?: TokenUsage;
+  modelVersion?: string;
 }
 
 export interface VerifyCandidateInput {
@@ -40,6 +49,8 @@ export interface VerifyCandidateInput {
 
 export interface VerifyCandidateOutput {
   confirmedEvidenceIds: string[];
+  usage?: TokenUsage;
+  modelVersion?: string;
 }
 
 export interface GenerateActionsInput {
@@ -50,10 +61,13 @@ export interface GenerateActionsInput {
 
 export interface GenerateActionsOutput {
   actions: string[];
+  usage?: TokenUsage;
+  modelVersion?: string;
 }
 
 export interface LLMProvider {
   readonly name: string;
+  readonly model?: string;
   generateCandidates(input: GenerateCandidatesInput): Promise<GenerateCandidatesOutput>;
   verifyCandidate(input: VerifyCandidateInput): Promise<VerifyCandidateOutput>;
   generateActions(input: GenerateActionsInput): Promise<GenerateActionsOutput>;
@@ -61,5 +75,6 @@ export interface LLMProvider {
 
 export interface EmbeddingProvider {
   readonly name: string;
+  readonly model?: string;
   embed(texts: string[]): Promise<number[][]>;
 }
