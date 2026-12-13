@@ -40,6 +40,17 @@ describe("retrieveByVectorOnly", () => {
     const results = await retrieveByVectorOnly("database issue", documents, provider, 2);
     expect(results).toHaveLength(2);
   });
+
+  it("filters by docType when provided", async () => {
+    const documents = await embedded([
+      { id: "DOC-1", title: "Postgres runbook", body: "connection pool exhaustion", docType: "runbook" },
+      { id: "DOC-2", title: "Postgres service description", body: "connection pool exhaustion", docType: "service_description" },
+    ]);
+    const provider = createMockEmbeddingProvider();
+    const results = await retrieveByVectorOnly("connection pool exhaustion", documents, provider, 5, { docType: "runbook" });
+    expect(results).toHaveLength(1);
+    expect(results[0]?.document.id).toBe("DOC-1");
+  });
 });
 
 describe("retrieveHybrid", () => {
@@ -63,5 +74,25 @@ describe("retrieveHybrid", () => {
     const results = await retrieveHybrid("connection pool exhaustion", documents, provider, 2, { vectorWeight: 0.5 });
     expect(results[0]?.document.id).toBe("DOC-1");
     expect(results[0]?.keywordScore).toBeGreaterThan(0);
+  });
+
+  it("weights rare diagnostic terms higher than common service terms via IDF", async () => {
+    const documents = await embedded([
+      {
+        id: "DOC-GENERIC",
+        title: "Service payment-service",
+        body: "payment-service latency_ms memory_mb error_rate timeout",
+        docType: "service_description",
+      },
+      {
+        id: "DOC-BACKLOG",
+        title: "Runbook worker_backlog",
+        body: "payment-service queue_depth processing_delay_ms worker backlog",
+        docType: "runbook",
+      },
+    ]);
+    const provider = createMockEmbeddingProvider();
+    const results = await retrieveHybrid("payment-service queue_depth processing_delay_ms", documents, provider, 2);
+    expect(results[0]?.document.id).toBe("DOC-BACKLOG");
   });
 });

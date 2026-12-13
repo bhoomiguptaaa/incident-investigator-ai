@@ -24,17 +24,43 @@ export interface RetrievedDocument {
 }
 
 function tokenize(text: string): Set<string> {
-  return new Set((text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((token) => token.length > 2));
+  const lower = text.toLowerCase();
+  const words = (lower.match(/[a-z0-9]+/g) ?? []).filter((token) => token.length > 2);
+  const compounds = (lower.match(/[a-z0-9]+(?:_[a-z0-9]+)+/g) ?? []).filter((token) => token.length > 2);
+  return new Set([...words, ...compounds]);
 }
 
-function keywordOverlap(queryTokens: Set<string>, document: DocumentRecord): number {
-  if (queryTokens.size === 0) return 0;
-  const docTokens = tokenize(`${document.title} ${document.body}`);
-  let matches = 0;
-  for (const token of queryTokens) {
-    if (docTokens.has(token)) matches += 1;
+function computeIdf(docTokenSets: Set<string>[]): Map<string, number> {
+  const docCount = docTokenSets.length;
+  const df = new Map<string, number>();
+  for (const tokens of docTokenSets) {
+    for (const token of tokens) {
+      df.set(token, (df.get(token) ?? 0) + 1);
+    }
   }
-  return matches / queryTokens.size;
+  const idf = new Map<string, number>();
+  for (const [token, freq] of df) {
+    idf.set(token, Math.log((docCount + 1) / (freq + 1)) + 1);
+  }
+  return idf;
+}
+
+function weightedKeywordOverlap(queryTokens: Set<string>, docTokens: Set<string>, idf: Map<string, number>): number {
+  if (queryTokens.size === 0) return 0;
+  let matchedWeight = 0;
+  let totalWeight = 0;
+  for (const token of queryTokens) {
+    const weight = idf.get(token) ?? 1;
+    totalWeight += weight;
+    if (docTokens.has(token)) {
+      matchedWeight += weight;
+    }
+  }
+  return totalWeight === 0 ? 0 : matchedWeight / totalWeight;
+}
+
+export interface RetrieveVectorOptions {
+  docType?: DocumentRecord["docType"];
 }
 
 export async function retrieveByVectorOnly(
@@ -42,8 +68,10 @@ export async function retrieveByVectorOnly(
   documents: DocumentRecord[],
   embeddingProvider: EmbeddingProvider,
   topK: number,
+  options: RetrieveVectorOptions = {},
 ): Promise<RetrievedDocument[]> {
-  const embeddable = documents.filter((doc): doc is DocumentRecord & { embedding: number[] } => doc.embedding !== null);
+  const filtered = options.docType ? documents.filter((doc) => doc.docType === options.docType) : documents;
+  const embeddable = filtered.filter((doc): doc is DocumentRecord & { embedding: number[] } => doc.embedding !== null);
   if (embeddable.length === 0) return [];
 
   const [queryEmbedding] = await embeddingProvider.embed([query]);
@@ -81,11 +109,13 @@ export async function retrieveHybrid(
   if (!queryEmbedding) return [];
 
   const queryTokens = tokenize(query);
+  const docTokenSets = embeddable.map((document) => tokenize(`${document.title} ${document.body}`));
+  const idf = computeIdf(docTokenSets);
 
   return embeddable
-    .map((document) => {
+    .map((document, index) => {
       const vectorSimilarity = cosineSimilarity(queryEmbedding, document.embedding);
-      const keywordScore = keywordOverlap(queryTokens, document);
+      const keywordScore = weightedKeywordOverlap(queryTokens, docTokenSets[index]!, idf);
       return {
         document,
         vectorSimilarity,

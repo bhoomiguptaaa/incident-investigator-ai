@@ -54,7 +54,7 @@ export interface InvestigationResult {
   resolvedModelVersions: string[];
 }
 
-const EVIDENCE_COVERAGE_TARGET = 3;
+const EVIDENCE_COVERAGE_TARGET = 4;
 
 function addTokenUsage(acc: TokenUsage, usage?: TokenUsage): void {
   if (!usage) return;
@@ -143,22 +143,35 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
     // citations get, applied to the independent verification step too.
     const confirmedEvidenceIds = rawConfirmedEvidenceIds.filter((id) => validated.supportingEvidenceIds.includes(id));
 
-    const citedSimilarities = validated.supportingEvidenceIds
-      .map((id) => catalogById.get(id)?.similarity)
+    const citedDocSimilarities = validated.supportingEvidenceIds
+      .map((id) => catalogById.get(id))
+      .filter((item): item is EvidenceCatalogItem => item?.sourceType === "document")
+      .map((item) => item.similarity)
       .filter((value): value is number => typeof value === "number");
     const retrievalSimilarity =
-      citedSimilarities.length > 0
-        ? average(citedSimilarities)
-        : average(retrievedDocuments.map((d) => d.combinedScore));
+      citedDocSimilarities.length > 0
+        ? average(citedDocSimilarities)
+        : average(retrievedDocuments.map((d) => d.combinedScore)) * 0.75;
 
     const citedIncidentSimilarities = validated.supportingEvidenceIds
       .map((id) => catalogById.get(id))
       .filter((item): item is EvidenceCatalogItem => item?.sourceType === "incident")
       .map((item) => item.similarity ?? 0);
+    const topHistoricalSimilarity = similarIncidents[0]?.similarity ?? 0;
     const historicalMatch =
       citedIncidentSimilarities.length > 0
-        ? Math.max(...citedIncidentSimilarities)
-        : (similarIncidents[0]?.similarity ?? 0) * 0.5;
+        ? 0.5 * topHistoricalSimilarity + 0.5 * Math.max(...citedIncidentSimilarities)
+        : topHistoricalSimilarity * 0.8;
+
+    const hardSupportingCount = validated.supportingEvidenceIds.filter((id) => {
+      const sourceType = catalogById.get(id)?.sourceType;
+      return sourceType === "log_event" || sourceType === "metric_event";
+    }).length;
+    const docSupportingCount = validated.supportingEvidenceIds.filter(
+      (id) => catalogById.get(id)?.sourceType === "document",
+    ).length;
+    const evidenceCoverage =
+      0.75 * Math.min(1, hardSupportingCount / EVIDENCE_COVERAGE_TARGET) + 0.25 * Math.min(1, docSupportingCount);
 
     const verifierSupport =
       validated.supportingEvidenceIds.length > 0
@@ -166,7 +179,7 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
         : 0;
 
     const rankingScore = computeRankingScore({
-      evidenceCoverage: Math.min(1, validated.supportingEvidenceIds.length / EVIDENCE_COVERAGE_TARGET),
+      evidenceCoverage,
       retrievalSimilarity,
       historicalMatch,
       verifierSupport,

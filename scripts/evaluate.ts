@@ -202,8 +202,8 @@ async function runAblationD(
     const summary = buildIncidentSummary(manifest.incident, manifest.logEvents, manifest.metricEvents);
     const expectedDocId = faultTruthOf(manifest);
 
-    const [vectorOnlyTop] = await retrieveByVectorOnly(summary, documents, embeddingProvider, 1);
-    const [hybridTop] = await retrieveHybrid(summary, documents, embeddingProvider, 1);
+    const [vectorOnlyTop] = await retrieveByVectorOnly(summary, documents, embeddingProvider, 1, { docType: "runbook" });
+    const [hybridTop] = await retrieveHybrid(summary, documents, embeddingProvider, 1, { docType: "runbook" });
 
     if (vectorOnlyTop?.document.id === expectedDocId) vectorOnlyCorrect += 1;
     if (hybridTop?.document.id === expectedDocId) hybridCorrect += 1;

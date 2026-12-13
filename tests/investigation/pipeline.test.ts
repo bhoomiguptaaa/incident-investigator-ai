@@ -150,6 +150,49 @@ describe("runInvestigation", () => {
     expect(result.recommendations.length).toBeGreaterThan(0);
   });
 
+  it("does not let citing an unlabeled historical symptom title outweigh hard telemetry and matching runbooks", async () => {
+    const documents = await embeddedDocs();
+    const customProvider = {
+      name: "custom-test",
+      async generateCandidates() {
+        return {
+          candidates: [
+            {
+              rootCause: "db_connection_pool_exhaustion",
+              score: 0.95,
+              supportingEvidenceIds: ["LOG-1", "METRIC-1", "DOC-1"],
+              contradictingEvidenceIds: [],
+            },
+            {
+              rootCause: "dependency_timeout",
+              score: 0.25,
+              supportingEvidenceIds: ["LOG-2", "INC-1"],
+              contradictingEvidenceIds: [],
+            },
+          ],
+        };
+      },
+      async verifyCandidate({ candidate }: { candidate: { supportingEvidenceIds: string[] } }) {
+        return { confirmedEvidenceIds: candidate.supportingEvidenceIds };
+      },
+      async generateActions() {
+        return { actions: ["inspect connections"] };
+      },
+    };
+
+    const result = await runInvestigation({
+      incident,
+      logEvents,
+      metricEvents,
+      documents,
+      historicalIncidents: [{ incident: { ...incident, id: "INC-0099" }, summary: "Checkout errors spiking" }],
+      llmProvider: customProvider,
+      embeddingProvider: createMockEmbeddingProvider(),
+    });
+
+    expect(result.predictions[0]?.rootCause).toBe("db_connection_pool_exhaustion");
+  });
+
   describe("against a hallucinating LLM provider (proves the evidence-validation safety property)", () => {
     it("drops fabricated evidence IDs from every candidate's citations", async () => {
       const documents = await embeddedDocs();
