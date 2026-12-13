@@ -57,4 +57,52 @@ describe("buildIncidentSummary", () => {
     expect(summary).not.toContain("Top log signals");
     expect(summary).not.toContain("Metric highlights");
   });
+
+  it("prioritizes fatal/error/warn logs and anomalous metrics over noisy baseline info traffic", () => {
+    const logEvents: LogEvent[] = [
+      ...Array.from({ length: 6 }, (_, i) => ({
+        id: `B${i}`,
+        incidentId: "INC-0042",
+        timestamp: `2026-01-01T10:0${i}:00.000Z`,
+        service: "gateway",
+        level: "info" as const,
+        template: `baseline service ${i}`,
+        count: 30,
+      })),
+      {
+        id: "F1",
+        incidentId: "INC-0042",
+        timestamp: "2026-01-01T10:09:00.000Z",
+        service: "payment-service",
+        level: "fatal",
+        template: "out of memory, process restarting",
+        count: 1,
+      },
+    ];
+    const metricEvents: MetricEvent[] = [
+      // Flat steady memory_mb around 310
+      ...[308, 311, 310, 315, 312, 309].map((value, i) => ({
+        id: `BM${i}`,
+        incidentId: "INC-0042",
+        timestamp: `2026-01-01T10:0${i}:00.000Z`,
+        service: "payment-service",
+        metric: "memory_mb",
+        value,
+      })),
+      // Anomalous step change in error_rate from 0.4 -> 42
+      ...[0.4, 0.3, 0.5, 38, 41, 42].map((value, i) => ({
+        id: `ER${i}`,
+        incidentId: "INC-0042",
+        timestamp: `2026-01-01T10:0${i}:00.000Z`,
+        service: "checkout-service",
+        metric: "error_rate",
+        value,
+      })),
+    ];
+
+    const summary = buildIncidentSummary(incident, logEvents, metricEvents);
+    expect(summary).toContain("[fatal] payment-service: out of memory, process restarting (x1)");
+    expect(summary).toContain("checkout-service error_rate: peak 42");
+    expect(summary).not.toContain("memory_mb");
+  });
 });

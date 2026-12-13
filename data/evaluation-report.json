@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T20:18:07.704Z",
+  "generatedAt": "2026-12-13T20:48:24.401Z",
   "model": "gemini-3.1-flash-lite",
   "embeddingModel": "gemini-embedding-001",
   "datasetSize": 56,
@@ -10,30 +10,30 @@
   },
   "primary": {
     "caseCount": 16,
-    "top1Accuracy": 0.75,
-    "top3Accuracy": 1,
-    "top1TieRate": 0.1875,
-    "evidenceRecallAt5": 0.3125,
-    "citedEvidenceRecall": 0.26041666666666663,
+    "top1Accuracy": 0.5625,
+    "top3Accuracy": 0.75,
+    "top1TieRate": 0,
+    "evidenceRecallAt5": 0.75,
+    "citedEvidenceRecall": 0.6041666666666666,
     "unsupportedEvidenceRate": 0,
-    "latencyP50Ms": 9114,
-    "latencyP95Ms": 54696,
-    "averageRequestsPerInvestigation": 6.25,
-    "averagePromptTokensPerInvestigation": 20258.1875,
-    "averageCompletionTokensPerInvestigation": 541.0625,
+    "latencyP50Ms": 6143,
+    "latencyP95Ms": 59668,
+    "averageRequestsPerInvestigation": 4.75,
+    "averagePromptTokensPerInvestigation": 17442.9375,
+    "averageCompletionTokensPerInvestigation": 424.5,
     "averageThinkingTokensPerInvestigation": 0,
-    "averageTotalTokensPerInvestigation": 20799.25,
-    "estimatedCostPerInvestigationUsd": 0.005876140625,
-    "totalEstimatedCostUsd": 0.09401825,
-    "failureRate": 0
+    "averageTotalTokensPerInvestigation": 17867.4375,
+    "estimatedCostPerInvestigationUsd": 0.004997484375,
+    "totalEstimatedCostUsd": 0.07995975,
+    "failureRate": 0.25
   },
   "heuristicBaseline": {
     "caseCount": 16,
     "top1Accuracy": 0.25,
     "top3Accuracy": 0.875,
     "top1TieRate": 0.375,
-    "evidenceRecallAt5": 0.25,
-    "citedEvidenceRecall": 0.20833333333333331,
+    "evidenceRecallAt5": 0.625,
+    "citedEvidenceRecall": 0.4583333333333333,
     "unsupportedEvidenceRate": 0,
     "latencyP50Ms": 0,
     "latencyP95Ms": 4,
@@ -58,8 +58,8 @@
         "top1Accuracy": 0.25,
         "top3Accuracy": 0.875,
         "top1TieRate": 0.375,
-        "evidenceRecallAt5": 0.25,
-        "citedEvidenceRecall": 0.20833333333333331,
+        "evidenceRecallAt5": 0.625,
+        "citedEvidenceRecall": 0.4583333333333333,
         "unsupportedEvidenceRate": 0,
         "latencyP50Ms": 0,
         "latencyP95Ms": 4,
@@ -135,7 +135,7 @@
           ],
           "top1Correct": false,
           "top3Correct": true,
-          "latencyMs": 0,
+          "latencyMs": 1,
           "totalTokens": 0,
           "estimatedCostUsd": 0,
           "failed": false
@@ -167,7 +167,7 @@
           ],
           "top1Correct": false,
           "top3Correct": true,
-          "latencyMs": 1,
+          "latencyMs": 0,
           "totalTokens": 0,
           "estimatedCostUsd": 0,
           "failed": false
@@ -199,7 +199,7 @@
           ],
           "top1Correct": false,
           "top3Correct": true,
-          "latencyMs": 0,
+          "latencyMs": 1,
           "totalTokens": 0,
           "estimatedCostUsd": 0,
           "failed": false
@@ -215,7 +215,7 @@
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 1,
+          "latencyMs": 0,
           "totalTokens": 0,
           "estimatedCostUsd": 0,
           "failed": false
@@ -279,7 +279,7 @@
           ],
           "top1Correct": false,
           "top3Correct": true,
-          "latencyMs": 1,
+          "latencyMs": 0,
           "totalTokens": 0,
           "estimatedCostUsd": 0,
           "failed": false
@@ -295,7 +295,7 @@
           ],
           "top1Correct": false,
           "top3Correct": true,
-          "latencyMs": 0,
+          "latencyMs": 1,
           "totalTokens": 0,
           "estimatedCostUsd": 0,
           "failed": false
@@ -345,25 +345,25 @@
       "embeddingModel": "gemini-embedding-001",
       "summary": {
         "caseCount": 16,
-        "top1Accuracy": 0.9375,
+        "top1Accuracy": 1,
         "top3Accuracy": 1,
-        "top1TieRate": 0.125,
-        "evidenceRecallAt5": 0.3125,
-        "citedEvidenceRecall": 0.23958333333333331,
-        "unsupportedEvidenceRate": 0.011695906432748537,
-        "latencyP50Ms": 5631,
-        "latencyP95Ms": 47570,
-        "averageRequestsPerInvestigation": 5.875,
-        "averagePromptTokensPerInvestigation": 18468.125,
-        "averageCompletionTokensPerInvestigation": 456.75,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 1,
+        "citedEvidenceRecall": 1,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 8121,
+        "latencyP95Ms": 77911,
+        "averageRequestsPerInvestigation": 5.375,
+        "averagePromptTokensPerInvestigation": 18191.25,
+        "averageCompletionTokensPerInvestigation": 367.6875,
         "averageThinkingTokensPerInvestigation": 0,
-        "averageTotalTokensPerInvestigation": 18924.875,
-        "estimatedCostPerInvestigationUsd": 0.0030442687499999993,
-        "totalEstimatedCostUsd": 0.04870829999999999,
+        "averageTotalTokensPerInvestigation": 18558.9375,
+        "estimatedCostPerInvestigationUsd": 0.0029492999999999993,
+        "totalEstimatedCostUsd": 0.04718879999999999,
         "failureRate": 0
       },
-      "rateLimitRetries": 3,
-      "totalRetryWaitMs": 110000,
+      "rateLimitRetries": 9,
+      "totalRetryWaitMs": 162995,
       "pricingNote": "Gemini 2.5 Flash standard rate ($0.15/1M input, $0.60/1M non-thinking output, $3.50/1M thinking output)",
       "caseResults": [
         {
@@ -375,9 +375,9 @@
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 2583,
-          "totalTokens": 14548,
-          "estimatedCostUsd": 0.0022776,
+          "latencyMs": 15384,
+          "totalTokens": 16648,
+          "estimatedCostUsd": 0.0026389499999999997,
           "failed": false
         },
         {
@@ -390,9 +390,9 @@
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 4316,
-          "totalTokens": 19485,
-          "estimatedCostUsd": 0.0030743999999999997,
+          "latencyMs": 26064,
+          "totalTokens": 21967,
+          "estimatedCostUsd": 0.0034223999999999995,
           "failed": false
         },
         {
@@ -404,9 +404,9 @@
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 3893,
-          "totalTokens": 14583,
-          "estimatedCostUsd": 0.0023346,
+          "latencyMs": 11057,
+          "totalTokens": 16285,
+          "estimatedCostUsd": 0.0025611,
           "failed": false
         },
         {
@@ -418,9 +418,9 @@
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 3721,
-          "totalTokens": 14957,
-          "estimatedCostUsd": 0.00250185,
+          "latencyMs": 3600,
+          "totalTokens": 16346,
+          "estimatedCostUsd": 0.00256395,
           "failed": false
         },
         {
@@ -430,28 +430,28 @@
           "predictedTop3": [
             "memory_leak",
             "dependency_timeout",
-            "db_slow_query"
+            "db_connection_pool_exhaustion"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 16955,
-          "totalTokens": 25022,
-          "estimatedCostUsd": 0.0042582,
+          "latencyMs": 77911,
+          "totalTokens": 27979,
+          "estimatedCostUsd": 0.004631099999999999,
           "failed": false
         },
         {
           "incidentId": "INC-0021",
           "faultTruth": "memory_leak",
-          "predictedTop1": "dependency_timeout",
+          "predictedTop1": "memory_leak",
           "predictedTop3": [
-            "dependency_timeout",
-            "memory_leak"
+            "memory_leak",
+            "dependency_timeout"
           ],
-          "top1Correct": false,
+          "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 34516,
-          "totalTokens": 20106,
-          "estimatedCostUsd": 0.0034632,
+          "latencyMs": 30618,
+          "totalTokens": 21901,
+          "estimatedCostUsd": 0.0034692000000000004,
           "failed": false
         },
         {
@@ -459,15 +459,13 @@
           "faultTruth": "dependency_timeout",
           "predictedTop1": "dependency_timeout",
           "predictedTop3": [
-            "dependency_timeout",
-            "worker_backlog",
-            "db_connection_pool_exhaustion"
+            "dependency_timeout"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 5631,
-          "totalTokens": 24271,
-          "estimatedCostUsd": 0.0038499000000000003,
+          "latencyMs": 8121,
+          "totalTokens": 16768,
+          "estimatedCostUsd": 0.0026907,
           "failed": false
         },
         {
@@ -475,15 +473,13 @@
           "faultTruth": "dependency_timeout",
           "predictedTop1": "dependency_timeout",
           "predictedTop3": [
-            "dependency_timeout",
-            "db_connection_pool_exhaustion",
-            "db_slow_query"
+            "dependency_timeout"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 7371,
-          "totalTokens": 24341,
-          "estimatedCostUsd": 0.0038937,
+          "latencyMs": 3858,
+          "totalTokens": 16614,
+          "estimatedCostUsd": 0.0026567999999999995,
           "failed": false
         },
         {
@@ -491,14 +487,13 @@
           "faultTruth": "cpu_spike",
           "predictedTop1": "cpu_spike",
           "predictedTop3": [
-            "cpu_spike",
-            "dependency_timeout"
+            "cpu_spike"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 46181,
-          "totalTokens": 19349,
-          "estimatedCostUsd": 0.0030548999999999997,
+          "latencyMs": 3584,
+          "totalTokens": 16742,
+          "estimatedCostUsd": 0.00269895,
           "failed": false
         },
         {
@@ -510,9 +505,9 @@
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 3584,
-          "totalTokens": 14497,
-          "estimatedCostUsd": 0.00228075,
+          "latencyMs": 3481,
+          "totalTokens": 16570,
+          "estimatedCostUsd": 0.0026016,
           "failed": false
         },
         {
@@ -520,15 +515,13 @@
           "faultTruth": "redis_unavailable",
           "predictedTop1": "redis_unavailable",
           "predictedTop3": [
-            "redis_unavailable",
-            "db_connection_pool_exhaustion",
-            "memory_leak"
+            "redis_unavailable"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 5222,
-          "totalTokens": 24106,
-          "estimatedCostUsd": 0.0038742,
+          "latencyMs": 3378,
+          "totalTokens": 16025,
+          "estimatedCostUsd": 0.0025077,
           "failed": false
         },
         {
@@ -540,9 +533,9 @@
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 2661,
-          "totalTokens": 14402,
-          "estimatedCostUsd": 0.0022835999999999998,
+          "latencyMs": 3584,
+          "totalTokens": 16184,
+          "estimatedCostUsd": 0.0025626,
           "failed": false
         },
         {
@@ -550,13 +543,15 @@
           "faultTruth": "worker_backlog",
           "predictedTop1": "worker_backlog",
           "predictedTop3": [
-            "worker_backlog"
+            "worker_backlog",
+            "db_slow_query",
+            "db_connection_pool_exhaustion"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 47570,
-          "totalTokens": 14797,
-          "estimatedCostUsd": 0.0023432999999999995,
+          "latencyMs": 6148,
+          "totalTokens": 27683,
+          "estimatedCostUsd": 0.004386449999999999,
           "failed": false
         },
         {
@@ -564,15 +559,13 @@
           "faultTruth": "worker_backlog",
           "predictedTop1": "worker_backlog",
           "predictedTop3": [
-            "worker_backlog",
-            "dependency_timeout",
-            "db_connection_pool_exhaustion"
+            "worker_backlog"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 5810,
-          "totalTokens": 24743,
-          "estimatedCostUsd": 0.00395085,
+          "latencyMs": 36859,
+          "totalTokens": 16840,
+          "estimatedCostUsd": 0.002724,
           "failed": false
         },
         {
@@ -580,14 +573,13 @@
           "faultTruth": "bad_config_deploy",
           "predictedTop1": "bad_config_deploy",
           "predictedTop3": [
-            "bad_config_deploy",
-            "dependency_timeout"
+            "bad_config_deploy"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 6931,
-          "totalTokens": 19194,
-          "estimatedCostUsd": 0.00301185,
+          "latencyMs": 77413,
+          "totalTokens": 16166,
+          "estimatedCostUsd": 0.0025166999999999998,
           "failed": false
         },
         {
@@ -599,9 +591,9 @@
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 10137,
-          "totalTokens": 14397,
-          "estimatedCostUsd": 0.0022554,
+          "latencyMs": 19764,
+          "totalTokens": 16225,
+          "estimatedCostUsd": 0.0025566,
           "failed": false
         }
       ]
@@ -617,41 +609,38 @@
       "embeddingModel": "gemini-embedding-001",
       "summary": {
         "caseCount": 16,
-        "top1Accuracy": 0.75,
-        "top3Accuracy": 1,
-        "top1TieRate": 0.1875,
-        "evidenceRecallAt5": 0.3125,
-        "citedEvidenceRecall": 0.26041666666666663,
+        "top1Accuracy": 0.5625,
+        "top3Accuracy": 0.75,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 0.75,
+        "citedEvidenceRecall": 0.6041666666666666,
         "unsupportedEvidenceRate": 0,
-        "latencyP50Ms": 9114,
-        "latencyP95Ms": 54696,
-        "averageRequestsPerInvestigation": 6.25,
-        "averagePromptTokensPerInvestigation": 20258.1875,
-        "averageCompletionTokensPerInvestigation": 541.0625,
+        "latencyP50Ms": 6143,
+        "latencyP95Ms": 59668,
+        "averageRequestsPerInvestigation": 4.75,
+        "averagePromptTokensPerInvestigation": 17442.9375,
+        "averageCompletionTokensPerInvestigation": 424.5,
         "averageThinkingTokensPerInvestigation": 0,
-        "averageTotalTokensPerInvestigation": 20799.25,
-        "estimatedCostPerInvestigationUsd": 0.005876140625,
-        "totalEstimatedCostUsd": 0.09401825,
-        "failureRate": 0
+        "averageTotalTokensPerInvestigation": 17867.4375,
+        "estimatedCostPerInvestigationUsd": 0.004997484375,
+        "totalEstimatedCostUsd": 0.07995975,
+        "failureRate": 0.25
       },
-      "rateLimitRetries": 3,
-      "totalRetryWaitMs": 105000,
+      "rateLimitRetries": 2,
+      "totalRetryWaitMs": 82000,
       "pricingNote": "Gemini 3.1 Flash-Lite standard rate ($0.25/1M input, $1.50/1M output incl. thinking)",
       "caseResults": [
         {
           "incidentId": "INC-0002",
           "faultTruth": "db_connection_pool_exhaustion",
-          "predictedTop1": "db_connection_pool_exhaustion",
-          "predictedTop3": [
-            "db_connection_pool_exhaustion",
-            "dependency_timeout"
-          ],
-          "top1Correct": true,
-          "top3Correct": true,
-          "latencyMs": 11771,
-          "totalTokens": 19406,
-          "estimatedCostUsd": 0.00524525,
-          "failed": false
+          "predictedTop1": null,
+          "predictedTop3": [],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": true
         },
         {
           "incidentId": "INC-0005",
@@ -663,9 +652,9 @@
           ],
           "top1Correct": false,
           "top3Correct": true,
-          "latencyMs": 8501,
-          "totalTokens": 19525,
-          "estimatedCostUsd": 0.00535875,
+          "latencyMs": 5279,
+          "totalTokens": 22205,
+          "estimatedCostUsd": 0.006165,
           "failed": false
         },
         {
@@ -673,13 +662,14 @@
           "faultTruth": "db_slow_query",
           "predictedTop1": "db_slow_query",
           "predictedTop3": [
-            "db_slow_query"
+            "db_slow_query",
+            "worker_backlog"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 8701,
-          "totalTokens": 14944,
-          "estimatedCostUsd": 0.0044885,
+          "latencyMs": 5936,
+          "totalTokens": 22268,
+          "estimatedCostUsd": 0.0065657499999999995,
           "failed": false
         },
         {
@@ -687,14 +677,13 @@
           "faultTruth": "db_slow_query",
           "predictedTop1": "db_slow_query",
           "predictedTop3": [
-            "db_slow_query",
-            "dependency_timeout"
+            "db_slow_query"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 4900,
-          "totalTokens": 19771,
-          "estimatedCostUsd": 0.0057715,
+          "latencyMs": 8192,
+          "totalTokens": 16345,
+          "estimatedCostUsd": 0.00439125,
           "failed": false
         },
         {
@@ -707,42 +696,37 @@
           ],
           "top1Correct": false,
           "top3Correct": true,
-          "latencyMs": 9114,
-          "totalTokens": 20260,
-          "estimatedCostUsd": 0.00640375,
+          "latencyMs": 6143,
+          "totalTokens": 22884,
+          "estimatedCostUsd": 0.007141,
           "failed": false
         },
         {
           "incidentId": "INC-0021",
           "faultTruth": "memory_leak",
-          "predictedTop1": "memory_leak",
+          "predictedTop1": "dependency_timeout",
           "predictedTop3": [
-            "memory_leak",
             "dependency_timeout",
-            "db_connection_pool_exhaustion"
+            "memory_leak"
           ],
-          "top1Correct": true,
+          "top1Correct": false,
           "top3Correct": true,
-          "latencyMs": 54696,
-          "totalTokens": 24899,
-          "estimatedCostUsd": 0.0075835,
+          "latencyMs": 59668,
+          "totalTokens": 22755,
+          "estimatedCostUsd": 0.0069975,
           "failed": false
         },
         {
           "incidentId": "INC-0025",
           "faultTruth": "dependency_timeout",
-          "predictedTop1": "dependency_timeout",
-          "predictedTop3": [
-            "dependency_timeout",
-            "worker_backlog",
-            "db_connection_pool_exhaustion"
-          ],
-          "top1Correct": true,
-          "top3Correct": true,
-          "latencyMs": 12332,
-          "totalTokens": 24739,
-          "estimatedCostUsd": 0.00715225,
-          "failed": false
+          "predictedTop1": null,
+          "predictedTop3": [],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": true
         },
         {
           "incidentId": "INC-0027",
@@ -755,25 +739,22 @@
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 7467,
-          "totalTokens": 24376,
-          "estimatedCostUsd": 0.006804,
+          "latencyMs": 7633,
+          "totalTokens": 27447,
+          "estimatedCostUsd": 0.00744925,
           "failed": false
         },
         {
           "incidentId": "INC-0032",
           "faultTruth": "cpu_spike",
-          "predictedTop1": "dependency_timeout",
-          "predictedTop3": [
-            "dependency_timeout",
-            "cpu_spike"
-          ],
+          "predictedTop1": null,
+          "predictedTop3": [],
           "top1Correct": false,
-          "top3Correct": true,
-          "latencyMs": 38569,
-          "totalTokens": 19367,
-          "estimatedCostUsd": 0.00529175,
-          "failed": false
+          "top3Correct": false,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": true
         },
         {
           "incidentId": "INC-0034",
@@ -781,13 +762,14 @@
           "predictedTop1": "cpu_spike",
           "predictedTop3": [
             "cpu_spike",
-            "dependency_timeout"
+            "db_slow_query",
+            "redis_unavailable"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 5012,
-          "totalTokens": 19343,
-          "estimatedCostUsd": 0.00528825,
+          "latencyMs": 9318,
+          "totalTokens": 27717,
+          "estimatedCostUsd": 0.007578,
           "failed": false
         },
         {
@@ -796,13 +778,14 @@
           "predictedTop1": "redis_unavailable",
           "predictedTop3": [
             "redis_unavailable",
-            "db_slow_query"
+            "db_slow_query",
+            "db_connection_pool_exhaustion"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 11372,
-          "totalTokens": 19272,
-          "estimatedCostUsd": 0.00535425,
+          "latencyMs": 39731,
+          "totalTokens": 26772,
+          "estimatedCostUsd": 0.007329250000000001,
           "failed": false
         },
         {
@@ -811,45 +794,42 @@
           "predictedTop1": "redis_unavailable",
           "predictedTop3": [
             "redis_unavailable",
+            "cpu_spike",
             "db_slow_query"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 8088,
-          "totalTokens": 19274,
-          "estimatedCostUsd": 0.00538225,
+          "latencyMs": 10769,
+          "totalTokens": 26775,
+          "estimatedCostUsd": 0.00714375,
           "failed": false
         },
         {
           "incidentId": "INC-0044",
           "faultTruth": "worker_backlog",
-          "predictedTop1": "dependency_timeout",
+          "predictedTop1": "worker_backlog",
           "predictedTop3": [
-            "dependency_timeout",
             "worker_backlog",
             "db_slow_query"
           ],
-          "top1Correct": false,
+          "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 36457,
-          "totalTokens": 24631,
-          "estimatedCostUsd": 0.00677275,
+          "latencyMs": 6537,
+          "totalTokens": 22168,
+          "estimatedCostUsd": 0.0060532500000000005,
           "failed": false
         },
         {
           "incidentId": "INC-0046",
           "faultTruth": "worker_backlog",
-          "predictedTop1": "worker_backlog",
-          "predictedTop3": [
-            "worker_backlog",
-            "dependency_timeout"
-          ],
-          "top1Correct": true,
-          "top3Correct": true,
-          "latencyMs": 9830,
-          "totalTokens": 19796,
-          "estimatedCostUsd": 0.00545275,
-          "failed": false
+          "predictedTop1": null,
+          "predictedTop3": [],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": true
         },
         {
           "incidentId": "INC-0055",
@@ -857,13 +837,14 @@
           "predictedTop1": "bad_config_deploy",
           "predictedTop3": [
             "bad_config_deploy",
-            "dependency_timeout"
+            "dependency_timeout",
+            "db_slow_query"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 9624,
-          "totalTokens": 19194,
-          "estimatedCostUsd": 0.00516225,
+          "latencyMs": 17109,
+          "totalTokens": 26985,
+          "estimatedCostUsd": 0.00733,
           "failed": false
         },
         {
@@ -872,14 +853,13 @@
           "predictedTop1": "bad_config_deploy",
           "predictedTop3": [
             "bad_config_deploy",
-            "dependency_timeout",
-            "db_slow_query"
+            "dependency_timeout"
           ],
           "top1Correct": true,
           "top3Correct": true,
-          "latencyMs": 8191,
-          "totalTokens": 23991,
-          "estimatedCostUsd": 0.0065065,
+          "latencyMs": 4601,
+          "totalTokens": 21558,
+          "estimatedCostUsd": 0.00581575,
           "failed": false
         }
       ]
@@ -889,90 +869,90 @@
     "a_retrieval_vs_no_retrieval": {
       "withRetrieval": {
         "caseCount": 16,
-        "top1Accuracy": 0.75,
-        "top3Accuracy": 1,
-        "top1TieRate": 0.1875,
-        "evidenceRecallAt5": 0.3125,
-        "citedEvidenceRecall": 0.26041666666666663,
+        "top1Accuracy": 0.5625,
+        "top3Accuracy": 0.75,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 0.75,
+        "citedEvidenceRecall": 0.6041666666666666,
         "unsupportedEvidenceRate": 0,
-        "latencyP50Ms": 9114,
-        "latencyP95Ms": 54696,
-        "averageRequestsPerInvestigation": 6.25,
-        "averagePromptTokensPerInvestigation": 20258.1875,
-        "averageCompletionTokensPerInvestigation": 541.0625,
+        "latencyP50Ms": 6143,
+        "latencyP95Ms": 59668,
+        "averageRequestsPerInvestigation": 4.75,
+        "averagePromptTokensPerInvestigation": 17442.9375,
+        "averageCompletionTokensPerInvestigation": 424.5,
         "averageThinkingTokensPerInvestigation": 0,
-        "averageTotalTokensPerInvestigation": 20799.25,
-        "estimatedCostPerInvestigationUsd": 0.005876140625,
-        "totalEstimatedCostUsd": 0.09401825,
-        "failureRate": 0
+        "averageTotalTokensPerInvestigation": 17867.4375,
+        "estimatedCostPerInvestigationUsd": 0.004997484375,
+        "totalEstimatedCostUsd": 0.07995975,
+        "failureRate": 0.25
       },
       "withoutRetrieval": {
         "caseCount": 16,
-        "top1Accuracy": 0.625,
+        "top1Accuracy": 0.6875,
         "top3Accuracy": 1,
-        "top1TieRate": 0.125,
-        "evidenceRecallAt5": 0.25,
-        "citedEvidenceRecall": 0.13541666666666666,
+        "top1TieRate": 0.0625,
+        "evidenceRecallAt5": 0.625,
+        "citedEvidenceRecall": 0.3125,
         "unsupportedEvidenceRate": 0,
-        "latencyP50Ms": 11263,
-        "latencyP95Ms": 36045,
-        "averageRequestsPerInvestigation": 6.3125,
-        "averagePromptTokensPerInvestigation": 19269.25,
-        "averageCompletionTokensPerInvestigation": 463.0625,
+        "latencyP50Ms": 7269,
+        "latencyP95Ms": 66969,
+        "averageRequestsPerInvestigation": 5.6875,
+        "averagePromptTokensPerInvestigation": 16165.0625,
+        "averageCompletionTokensPerInvestigation": 390.625,
         "averageThinkingTokensPerInvestigation": 0,
-        "averageTotalTokensPerInvestigation": 19732.3125,
-        "estimatedCostPerInvestigationUsd": 0.0055119062499999994,
-        "totalEstimatedCostUsd": 0.08819049999999999,
+        "averageTotalTokensPerInvestigation": 16555.6875,
+        "estimatedCostPerInvestigationUsd": 0.004627203125000001,
+        "totalEstimatedCostUsd": 0.07403525000000001,
         "failureRate": 0
       }
     },
     "b_history_vs_no_history": {
       "withHistory": {
         "caseCount": 16,
-        "top1Accuracy": 0.75,
-        "top3Accuracy": 1,
-        "top1TieRate": 0.1875,
-        "evidenceRecallAt5": 0.3125,
-        "citedEvidenceRecall": 0.26041666666666663,
+        "top1Accuracy": 0.5625,
+        "top3Accuracy": 0.75,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 0.75,
+        "citedEvidenceRecall": 0.6041666666666666,
         "unsupportedEvidenceRate": 0,
-        "latencyP50Ms": 9114,
-        "latencyP95Ms": 54696,
-        "averageRequestsPerInvestigation": 6.25,
-        "averagePromptTokensPerInvestigation": 20258.1875,
-        "averageCompletionTokensPerInvestigation": 541.0625,
+        "latencyP50Ms": 6143,
+        "latencyP95Ms": 59668,
+        "averageRequestsPerInvestigation": 4.75,
+        "averagePromptTokensPerInvestigation": 17442.9375,
+        "averageCompletionTokensPerInvestigation": 424.5,
         "averageThinkingTokensPerInvestigation": 0,
-        "averageTotalTokensPerInvestigation": 20799.25,
-        "estimatedCostPerInvestigationUsd": 0.005876140625,
-        "totalEstimatedCostUsd": 0.09401825,
-        "failureRate": 0
+        "averageTotalTokensPerInvestigation": 17867.4375,
+        "estimatedCostPerInvestigationUsd": 0.004997484375,
+        "totalEstimatedCostUsd": 0.07995975,
+        "failureRate": 0.25
       },
       "withoutHistory": {
         "caseCount": 16,
         "top1Accuracy": 0.625,
-        "top3Accuracy": 1,
-        "top1TieRate": 0.125,
-        "evidenceRecallAt5": 0.3125,
-        "citedEvidenceRecall": 0.14583333333333331,
+        "top3Accuracy": 0.875,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 0.875,
+        "citedEvidenceRecall": 0.6979166666666666,
         "unsupportedEvidenceRate": 0,
-        "latencyP50Ms": 9727,
-        "latencyP95Ms": 42065,
-        "averageRequestsPerInvestigation": 6.3125,
-        "averagePromptTokensPerInvestigation": 20258,
-        "averageCompletionTokensPerInvestigation": 449.875,
+        "latencyP50Ms": 7269,
+        "latencyP95Ms": 59944,
+        "averageRequestsPerInvestigation": 5.375,
+        "averagePromptTokensPerInvestigation": 19267.5625,
+        "averageCompletionTokensPerInvestigation": 395.625,
         "averageThinkingTokensPerInvestigation": 0,
-        "averageTotalTokensPerInvestigation": 20707.875,
-        "estimatedCostPerInvestigationUsd": 0.0057393125000000005,
-        "totalEstimatedCostUsd": 0.09182900000000001,
-        "failureRate": 0
+        "averageTotalTokensPerInvestigation": 19663.1875,
+        "estimatedCostPerInvestigationUsd": 0.0054103281250000015,
+        "totalEstimatedCostUsd": 0.08656525000000002,
+        "failureRate": 0.125
       }
     },
     "c_ranking_score_vs_model_score": {
-      "rankingScoreTop1Accuracy": 0.75,
-      "modelScoreTop1Accuracy": 1
+      "rankingScoreTop1Accuracy": 0.5625,
+      "modelScoreTop1Accuracy": 0.75
     },
     "d_vector_only_vs_hybrid_retrieval": {
-      "vectorOnlyTop1RunbookMatchRate": 0.25,
-      "hybridTop1RunbookMatchRate": 0.25
+      "vectorOnlyTop1RunbookMatchRate": 0.8125,
+      "hybridTop1RunbookMatchRate": 1
     }
   },
   "notes": [

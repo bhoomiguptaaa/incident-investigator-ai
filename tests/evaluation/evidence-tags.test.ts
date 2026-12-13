@@ -26,4 +26,12 @@ describe("evidenceTagMatches", () => {
     // different service) but never "limit" must not count as a match.
     expect(evidenceTagMatches("db_pool_at_limit", "worker-service: thread pool resized")).toBe(false);
   });
+
+  it("matches morphological and domain equivalents while still requiring all concepts in the tag", () => {
+    expect(evidenceTagMatches("db_load_increase", "inventory-service [warn] database load increasing due to cache fallback")).toBe(true);
+    expect(evidenceTagMatches("queue_depth_growth", "payment-service [warn] queue depth growing beyond normal range")).toBe(true);
+    expect(evidenceTagMatches("oom_restart", "payment-service [fatal] payment-service out of memory, process restarting")).toBe(true);
+    expect(evidenceTagMatches("cache_connection_error", "inventory-service [error] redis connection refused")).toBe(true);
+    expect(evidenceTagMatches("cache_connection_error", "inventory-service [error] cache unavailable")).toBe(false);
+  });
 });

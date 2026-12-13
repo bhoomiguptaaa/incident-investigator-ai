@@ -20,6 +20,7 @@ export function buildCandidatesPrompt({
     "",
     "Rules:",
     "- Cite ONLY evidence IDs that appear in the catalog below. Never invent an evidence ID.",
+    "- For each candidate, cite the key supporting log, metric, and runbook evidence IDs (e.g. LOG-*, METRIC-*, DOC-*) that justify it.",
     `- Return at most ${maxCandidates} candidates, ordered most likely first.`,
     ...(rootCauseRule ? [rootCauseRule] : []),
     "- Respond with strict JSON only, matching this shape:",
