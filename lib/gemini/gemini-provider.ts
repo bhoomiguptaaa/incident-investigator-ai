@@ -7,13 +7,36 @@ import type {
   GenerateCandidatesInput,
   GenerateCandidatesOutput,
   LLMProvider,
+  TokenUsage,
   VerifyCandidateInput,
   VerifyCandidateOutput,
 } from "@/lib/gemini/types";
 
 const GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
+const RETRYABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
 
 type FetchFn = typeof fetch;
+
+export interface GeminiRetryOptions {
+  maxRetries?: number;
+  initialDelayMs?: number;
+  maxDelayMs?: number;
+  maxServerRetryDelayMs?: number;
+  jitterRatio?: number;
+  timeoutMs?: number;
+  sleepImpl?: (ms: number) => Promise<void>;
+  onRetry?: (info: { attempt: number; status?: number; delayMs: number; reason: string }) => void;
+}
+
+const DEFAULT_RETRY_OPTIONS: Required<Omit<GeminiRetryOptions, "onRetry">> = {
+  maxRetries: 2,
+  initialDelayMs: 250,
+  maxDelayMs: 30_000,
+  maxServerRetryDelayMs: 120_000,
+  jitterRatio: 0.2,
+  timeoutMs: 90_000,
+  sleepImpl: (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
 
 const rawCandidateSchema = z.object({
   rootCause: z.string(),
@@ -26,45 +49,202 @@ const candidatesResponseSchema = z.object({ candidates: z.array(rawCandidateSche
 const verifyResponseSchema = z.object({ confirmedEvidenceIds: z.array(z.string()) });
 const actionsResponseSchema = z.object({ actions: z.array(z.string()) });
 
-async function callGenerateContent(
-  fetchImpl: FetchFn,
-  apiKey: string,
-  model: string,
-  prompt: string,
-): Promise<string> {
-  const response = await fetchImpl(`${GEMINI_API_BASE_URL}/models/${model}:generateContent`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: "application/json" },
-    }),
-  });
+function parseDurationMs(text: string): number | null {
+  const match = text.match(/(?:(\d+)h)?(?:(\d+)m)?(\d+(?:\.\d+)?)s/i);
+  if (!match) return null;
+  const hours = Number(match[1] ?? 0);
+  const minutes = Number(match[2] ?? 0);
+  const seconds = Number(match[3] ?? 0);
+  const totalMs = Math.ceil((hours * 3600 + minutes * 60 + seconds) * 1000);
+  return Number.isFinite(totalMs) && totalMs > 0 ? totalMs : null;
+}
 
-  if (!response.ok) {
+function parseServerRetryDelayMs(response: Response, errorText: string): number | null {
+  const retryAfterHeader = response.headers?.get?.("retry-after");
+  if (retryAfterHeader) {
+    const numericSeconds = Number(retryAfterHeader);
+    if (Number.isFinite(numericSeconds) && numericSeconds >= 0) {
+      return Math.ceil(numericSeconds * 1000);
+    }
+    const parsedDate = Date.parse(retryAfterHeader);
+    if (Number.isFinite(parsedDate)) {
+      return Math.max(0, parsedDate - Date.now());
+    }
+  }
+
+  const retryDelayMatch = errorText.match(/"retryDelay"\s*:\s*"([^"]+)"/i);
+  if (retryDelayMatch?.[1]) {
+    const parsed = parseDurationMs(retryDelayMatch[1]);
+    if (parsed !== null) return parsed;
+  }
+
+  const proseMatch = errorText.match(/retry in\s+([0-9hms.]+)/i);
+  if (proseMatch?.[1]) {
+    return parseDurationMs(proseMatch[1]);
+  }
+
+  return null;
+}
+
+function isPermanentZeroQuota(errorText: string): boolean {
+  return /\blimit:\s*0\b/i.test(errorText);
+}
+
+function parseJsonPayload(rawText: string): unknown {
+  const trimmed = rawText.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return JSON.parse(fenced ? fenced[1]! : trimmed);
+}
+
+async function fetchWithRetry(
+  fetchImpl: FetchFn,
+  url: string,
+  init: RequestInit,
+  operation: string,
+  retryOptions: GeminiRetryOptions = {},
+): Promise<Response> {
+  const opts = { ...DEFAULT_RETRY_OPTIONS, ...retryOptions };
+
+  for (let attempt = 0; attempt <= opts.maxRetries; attempt += 1) {
+    const signal =
+      init.signal ??
+      (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" && opts.timeoutMs > 0
+        ? AbortSignal.timeout(opts.timeoutMs)
+        : undefined);
+
+    let response: Response;
+    try {
+      response = await fetchImpl(url, signal ? { ...init, signal } : init);
+    } catch (error) {
+      if (attempt >= opts.maxRetries) throw error;
+      const expDelay = Math.min(opts.maxDelayMs, opts.initialDelayMs * 2 ** attempt);
+      const jitter = Math.round(Math.random() * opts.jitterRatio * expDelay);
+      const delayMs = expDelay + jitter;
+      opts.onRetry?.({
+        attempt: attempt + 1,
+        delayMs,
+        reason: error instanceof Error ? error.message : "network error",
+      });
+      console.warn(`Gemini ${operation} network error; retrying attempt ${attempt + 1}/${opts.maxRetries} in ${delayMs}ms`);
+      await opts.sleepImpl(delayMs);
+      continue;
+    }
+
+    if (response.ok) {
+      return response;
+    }
+
+    const errorText = await response.text();
+    const serverDelayMs = parseServerRetryDelayMs(response, errorText);
+    const permanentZeroQuota = response.status === 429 && isPermanentZeroQuota(errorText);
+    const excessiveServerWait = serverDelayMs !== null && serverDelayMs > opts.maxServerRetryDelayMs;
+
+    if (
+      RETRYABLE_STATUS_CODES.has(response.status) &&
+      !permanentZeroQuota &&
+      !excessiveServerWait &&
+      attempt < opts.maxRetries
+    ) {
+      const expDelay = Math.min(opts.maxDelayMs, opts.initialDelayMs * 2 ** attempt);
+      const jitter = Math.round(Math.random() * opts.jitterRatio * expDelay);
+      const delayMs = Math.max(expDelay + jitter, serverDelayMs ?? 0);
+      opts.onRetry?.({
+        attempt: attempt + 1,
+        status: response.status,
+        delayMs,
+        reason: `HTTP ${response.status}`,
+      });
+      console.warn(
+        `Gemini ${operation} returned ${response.status}; retrying attempt ${attempt + 1}/${opts.maxRetries} in ${delayMs}ms`,
+      );
+      await opts.sleepImpl(delayMs);
+      continue;
+    }
+
     // Full response body (which can include upstream error detail we don't
     // want reaching the browser) is logged server-side only. The thrown
     // message keeps the status code -- callers like
     // app/api/incidents/[id]/investigate/route.ts's isUpstreamQuotaError()
     // regex-match on it to detect a 429 -- but never the body text.
-    console.error(`Gemini generateContent failed: ${response.status} ${await response.text()}`);
-    throw new Error(`Gemini generateContent failed with status ${response.status}`);
+    console.error(`Gemini ${operation} failed: ${response.status} ${errorText}`);
+    throw new Error(`Gemini ${operation} failed with status ${response.status}`);
   }
 
-  const body = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  throw new Error(`Gemini ${operation} failed after retries`);
+}
+
+interface GenerateContentResponseBody {
+  candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
+  usageMetadata?: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+    thoughtsTokenCount?: number;
+    totalTokenCount?: number;
   };
-  const text = body.candidates?.[0]?.content?.parts?.[0]?.text;
+  modelVersion?: string;
+}
+
+interface GenerateContentResult {
+  text: string;
+  usage?: TokenUsage;
+  modelVersion?: string;
+}
+
+async function callGenerateContent(
+  fetchImpl: FetchFn,
+  apiKey: string,
+  model: string,
+  prompt: string,
+  retryOptions?: GeminiRetryOptions,
+): Promise<GenerateContentResult> {
+  const response = await fetchWithRetry(
+    fetchImpl,
+    `${GEMINI_API_BASE_URL}/models/${model}:generateContent`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: "application/json" },
+      }),
+    },
+    "generateContent",
+    retryOptions,
+  );
+
+  const body = (await response.json()) as GenerateContentResponseBody;
+  const parts = body.candidates?.[0]?.content?.parts ?? [];
+  const answerText = parts
+    .filter((part) => !part.thought && typeof part.text === "string")
+    .map((part) => part.text ?? "")
+    .join("")
+    .trim();
+  const text = answerText || parts[0]?.text;
   if (!text) {
     throw new Error("Gemini generateContent returned no text");
   }
-  return text;
+
+  const usage: TokenUsage | undefined = body.usageMetadata
+    ? {
+        promptTokens: body.usageMetadata.promptTokenCount ?? 0,
+        completionTokens: body.usageMetadata.candidatesTokenCount ?? 0,
+        thinkingTokens: body.usageMetadata.thoughtsTokenCount ?? 0,
+        totalTokens:
+          body.usageMetadata.totalTokenCount ??
+          (body.usageMetadata.promptTokenCount ?? 0) +
+            (body.usageMetadata.candidatesTokenCount ?? 0) +
+            (body.usageMetadata.thoughtsTokenCount ?? 0),
+      }
+    : undefined;
+
+  return { text, usage, modelVersion: body.modelVersion };
 }
 
 export interface GeminiLLMProviderOptions {
   apiKey: string;
   model?: string;
   fetchImpl?: FetchFn;
+  retry?: GeminiRetryOptions;
 }
 
 export function createGeminiLLMProvider({
@@ -75,23 +255,46 @@ export function createGeminiLLMProvider({
   // default has gone stale again by the time you're reading this.
   model = "gemini-3.6-flash",
   fetchImpl = fetch,
+  retry,
 }: GeminiLLMProviderOptions): LLMProvider {
   return {
     name: "gemini",
+    model,
 
     async generateCandidates(input: GenerateCandidatesInput): Promise<GenerateCandidatesOutput> {
-      const text = await callGenerateContent(fetchImpl, apiKey, model, buildCandidatesPrompt(input));
-      return candidatesResponseSchema.parse(JSON.parse(text));
+      const { text, usage, modelVersion } = await callGenerateContent(
+        fetchImpl,
+        apiKey,
+        model,
+        buildCandidatesPrompt(input),
+        retry,
+      );
+      const parsed = candidatesResponseSchema.parse(parseJsonPayload(text));
+      return { ...parsed, ...(usage ? { usage } : {}), ...(modelVersion ? { modelVersion } : {}) };
     },
 
     async verifyCandidate(input: VerifyCandidateInput): Promise<VerifyCandidateOutput> {
-      const text = await callGenerateContent(fetchImpl, apiKey, model, buildVerifyPrompt(input));
-      return verifyResponseSchema.parse(JSON.parse(text));
+      const { text, usage, modelVersion } = await callGenerateContent(
+        fetchImpl,
+        apiKey,
+        model,
+        buildVerifyPrompt(input),
+        retry,
+      );
+      const parsed = verifyResponseSchema.parse(parseJsonPayload(text));
+      return { ...parsed, ...(usage ? { usage } : {}), ...(modelVersion ? { modelVersion } : {}) };
     },
 
     async generateActions(input: GenerateActionsInput): Promise<GenerateActionsOutput> {
-      const text = await callGenerateContent(fetchImpl, apiKey, model, buildActionsPrompt(input));
-      return actionsResponseSchema.parse(JSON.parse(text));
+      const { text, usage, modelVersion } = await callGenerateContent(
+        fetchImpl,
+        apiKey,
+        model,
+        buildActionsPrompt(input),
+        retry,
+      );
+      const parsed = actionsResponseSchema.parse(parseJsonPayload(text));
+      return { ...parsed, ...(usage ? { usage } : {}), ...(modelVersion ? { modelVersion } : {}) };
     },
   };
 }
@@ -113,33 +316,37 @@ export interface GeminiEmbeddingProviderOptions {
   apiKey: string;
   model?: string;
   fetchImpl?: FetchFn;
+  retry?: GeminiRetryOptions;
 }
 
 export function createGeminiEmbeddingProvider({
   apiKey,
   model = "gemini-embedding-001",
   fetchImpl = fetch,
+  retry,
 }: GeminiEmbeddingProviderOptions): EmbeddingProvider {
   return {
     name: "gemini",
+    model,
 
     async embed(texts: string[]): Promise<number[][]> {
-      const response = await fetchImpl(`${GEMINI_API_BASE_URL}/models/${model}:batchEmbedContents`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          requests: texts.map((text) => ({
-            model: `models/${model}`,
-            content: { parts: [{ text }] },
-            outputDimensionality: EMBEDDING_DIMENSIONS,
-          })),
-        }),
-      });
-
-      if (!response.ok) {
-        console.error(`Gemini batchEmbedContents failed: ${response.status} ${await response.text()}`);
-        throw new Error(`Gemini batchEmbedContents failed with status ${response.status}`);
-      }
+      const response = await fetchWithRetry(
+        fetchImpl,
+        `${GEMINI_API_BASE_URL}/models/${model}:batchEmbedContents`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            requests: texts.map((text) => ({
+              model: `models/${model}`,
+              content: { parts: [{ text }] },
+              outputDimensionality: EMBEDDING_DIMENSIONS,
+            })),
+          }),
+        },
+        "batchEmbedContents",
+        retry,
+      );
 
       const body = (await response.json()) as { embeddings?: Array<{ values?: number[] }> };
       const embeddings = body.embeddings ?? [];

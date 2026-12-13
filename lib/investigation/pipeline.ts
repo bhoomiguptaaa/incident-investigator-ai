@@ -4,7 +4,7 @@ import { validateCandidateEvidence } from "@/lib/investigation/evidence-validati
 import { retrieveHybrid } from "@/lib/retrieval/document-retrieval";
 import { findSimilarIncidents } from "@/lib/retrieval/similar-incidents";
 import { computeRankingScore } from "@/lib/scoring/ranking-score";
-import type { EmbeddingProvider, EvidenceCatalogItem, LLMProvider } from "@/lib/gemini/types";
+import type { EmbeddingProvider, EvidenceCatalogItem, LLMProvider, TokenUsage } from "@/lib/gemini/types";
 import type {
   AnalysisRun,
   DocumentRecord,
@@ -50,9 +50,19 @@ export interface InvestigationResult {
   evidenceCatalog: EvidenceCatalogItem[];
   candidateDiagnostics: CandidateDiagnostics[];
   requestCount: number;
+  tokenUsage: TokenUsage;
+  resolvedModelVersions: string[];
 }
 
 const EVIDENCE_COVERAGE_TARGET = 3;
+
+function addTokenUsage(acc: TokenUsage, usage?: TokenUsage): void {
+  if (!usage) return;
+  acc.promptTokens += usage.promptTokens;
+  acc.completionTokens += usage.completionTokens;
+  acc.thinkingTokens += usage.thinkingTokens;
+  acc.totalTokens += usage.totalTokens;
+}
 
 function average(values: number[]): number {
   if (values.length === 0) return 0;
@@ -77,6 +87,8 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
 
   const startedAt = Date.now();
   let requestCount = 0;
+  const tokenUsage: TokenUsage = { promptTokens: 0, completionTokens: 0, thinkingTokens: 0, totalTokens: 0 };
+  const resolvedModelVersions = new Set<string>();
 
   const summary = buildIncidentSummary(incident, logEvents, metricEvents);
 
@@ -94,12 +106,15 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
 
   const evidenceCatalog = buildEvidenceCatalog(logEvents, metricEvents, retrievedDocuments, similarIncidents);
 
-  const { candidates } = await llmProvider.generateCandidates({
+  const candidatesResult = await llmProvider.generateCandidates({
     incidentSummary: summary,
     evidenceCatalog,
     maxCandidates,
     validRootCauses,
   });
+  const { candidates } = candidatesResult;
+  addTokenUsage(tokenUsage, candidatesResult.usage);
+  if (candidatesResult.modelVersion) resolvedModelVersions.add(candidatesResult.modelVersion);
   requestCount += 1;
 
   const catalogById = new Map(evidenceCatalog.map((item) => [item.id, item]));
@@ -108,11 +123,14 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
   for (const rawCandidate of candidates) {
     const validated = validateCandidateEvidence(rawCandidate, evidenceCatalog);
 
-    const { confirmedEvidenceIds: rawConfirmedEvidenceIds } = await llmProvider.verifyCandidate({
+    const verifyResult = await llmProvider.verifyCandidate({
       incidentSummary: summary,
       candidate: { ...rawCandidate, supportingEvidenceIds: validated.supportingEvidenceIds },
       evidenceCatalog,
     });
+    const { confirmedEvidenceIds: rawConfirmedEvidenceIds } = verifyResult;
+    addTokenUsage(tokenUsage, verifyResult.usage);
+    if (verifyResult.modelVersion) resolvedModelVersions.add(verifyResult.modelVersion);
     requestCount += 1;
 
     // A verifier can only legitimately *confirm* an ID that was actually
@@ -182,17 +200,20 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
 
   const finalRootCause = candidateDiagnostics[0]?.rootCause ?? "unknown";
 
-  const { actions } = await llmProvider.generateActions({
+  const actionsResult = await llmProvider.generateActions({
     incidentSummary: summary,
     finalRootCause,
     evidenceCatalog,
   });
+  const { actions } = actionsResult;
+  addTokenUsage(tokenUsage, actionsResult.usage);
+  if (actionsResult.modelVersion) resolvedModelVersions.add(actionsResult.modelVersion);
   requestCount += 1;
 
   const analysisRun: AnalysisRun = {
     id: globalThis.crypto.randomUUID(),
     incidentId: incident.id,
-    model: llmProvider.name,
+    model: llmProvider.model ?? llmProvider.name,
     promptVersion,
     latencyMs: Date.now() - startedAt,
     status: "succeeded",
@@ -242,5 +263,15 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
     priority: index + 1,
   }));
 
-  return { analysisRun, predictions, evidence, recommendations, evidenceCatalog, candidateDiagnostics, requestCount };
+  return {
+    analysisRun,
+    predictions,
+    evidence,
+    recommendations,
+    evidenceCatalog,
+    candidateDiagnostics,
+    requestCount,
+    tokenUsage,
+    resolvedModelVersions: [...resolvedModelVersions],
+  };
 }
