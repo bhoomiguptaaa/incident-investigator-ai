@@ -84,6 +84,52 @@ describe("createGeminiLLMProvider", () => {
     expect(result.actions).toEqual(["inspect connections"]);
   });
 
+  it("normalizes bare JSON arrays for generateCandidates, verifyCandidate, and generateActions", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        generateContentResponse([
+          { rootCause: "cpu_spike", score: 0.92, supportingEvidenceIds: ["LOG-1"], contradictingEvidenceIds: [] },
+        ]),
+      )
+      .mockResolvedValueOnce(generateContentResponse(["LOG-1", "METRIC-2"]))
+      .mockResolvedValueOnce(generateContentResponse(["Scale service replicas", "Profile hot loop"]));
+
+    const provider = createGeminiLLMProvider({ apiKey: "test-key", model: "gemini-3.1-flash-lite", fetchImpl });
+
+    const candidatesResult = await provider.generateCandidates({
+      incidentSummary: "cpu saturated",
+      evidenceCatalog: [{ id: "LOG-1", sourceType: "log_event", sourceId: "L1", summary: "cpu high" }],
+      maxCandidates: 3,
+    });
+    expect(candidatesResult.candidates).toEqual([
+      { rootCause: "cpu_spike", score: 0.92, supportingEvidenceIds: ["LOG-1"], contradictingEvidenceIds: [] },
+    ]);
+
+    const verifyResult = await provider.verifyCandidate({
+      incidentSummary: "cpu saturated",
+      candidate: candidatesResult.candidates[0]!,
+      evidenceCatalog: [],
+    });
+    expect(verifyResult.confirmedEvidenceIds).toEqual(["LOG-1", "METRIC-2"]);
+
+    const actionsResult = await provider.generateActions({
+      incidentSummary: "cpu saturated",
+      finalRootCause: "cpu_spike",
+      evidenceCatalog: [],
+    });
+    expect(actionsResult.actions).toEqual(["Scale service replicas", "Profile hot loop"]);
+  });
+
+  it("still throws when a bare JSON array contains invalid candidate items", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(generateContentResponse([{ rootCause: 123 }]));
+    const provider = createGeminiLLMProvider({ apiKey: "test-key", fetchImpl });
+
+    await expect(
+      provider.generateCandidates({ incidentSummary: "x", evidenceCatalog: [], maxCandidates: 1 }),
+    ).rejects.toThrow();
+  });
+
   it("extracts usageMetadata including thinking tokens and modelVersion", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(
       jsonResponse({

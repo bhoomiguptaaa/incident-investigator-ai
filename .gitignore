@@ -7,3 +7,5 @@ out/
 coverage/
 .DS_Store
 supabase/.temp/
+data/.eval-checkpoint.json
+data/.eval-checkpoint.json.tmp
