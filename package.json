@@ -15,6 +15,7 @@
     "seed": "tsx --env-file-if-exists=.env scripts/seed.ts",
     "evaluate": "tsx --env-file-if-exists=.env scripts/evaluate.ts",
     "fault:inject": "tsx scripts/inject-fault.ts",
+    "investigate:telemetry": "tsx --env-file-if-exists=.env scripts/investigate-telemetry.ts",
     "gen:incidents": "tsx --env-file-if-exists=.env scripts/generate-incidents.ts"
   },
   "engines": {

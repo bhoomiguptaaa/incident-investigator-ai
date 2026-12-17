@@ -20,6 +20,28 @@ export const uploadedMetricLineSchema = z.object({
 export const uploadTitleSchema = z.string().min(1).max(200);
 export const uploadSeveritySchema = z.enum(SEVERITIES).default("sev3");
 
+// Minimal structural validation for telemetry payloads uploaded alongside a
+// log file. The parsers under lib/telemetry own the deeper normalization.
+export const otelTraceExportSchema = z.object({
+  resourceSpans: z.array(z.unknown()),
+});
+
+export const prometheusQueryResponseSchema = z.object({
+  status: z.literal("success"),
+  data: z.object({
+    resultType: z.string().optional(),
+    result: z.array(z.unknown()),
+  }),
+});
+
+export const lokiQueryRangeResponseSchema = z.object({
+  status: z.literal("success"),
+  data: z.object({
+    resultType: z.string().optional(),
+    result: z.array(z.unknown()),
+  }),
+});
+
 export const feedbackRequestSchema = z.object({
   incidentId: incidentIdSchema.nullable().optional().default(null),
   message: z.string().min(1).max(2000),
