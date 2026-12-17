@@ -1,16 +1,15 @@
-# Local-only simulated system, per docs/AI_Production_Incident_Investigator_Free_Stack_Plan.md section 6.
+# Local-only simulated microservice stack, per
+# docs/AI_Production_Incident_Investigator_Free_Stack_Plan.md section 6.
 #
-# NOTE: this file has not been run in the build environment (no Docker
-# installed there); it is written to be structurally correct against the
-# plan's topology and should be verified with `docker compose up` on a
-# machine that has Docker available. The four application services below
-# are intentionally trivial placeholder HTTP servers (see
-# simulator/services/<name>/server.ts) — the actual fault data used by
-# this project is generated offline by simulator/fault-injection and
-# simulator/traffic, not by live traffic against these containers.
+# Start with:  docker compose up -d
+# Then inject a fault:  npm run fault:inject -- --fault http_500_burst
 #
 # Topology: client -> gateway -> checkout-service -> payment-service -> postgres
 #                              \-> inventory-service -> redis
+#
+# Every application service is a small real HTTP server (simulator/services)
+# that records spans, logs, and metrics, and supports /__fault and
+# /__telemetry control paths for scripts/inject-fault.ts.
 
 services:
   postgres:
@@ -23,12 +22,18 @@ services:
       - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./supabase/migrations:/docker-entrypoint-initdb.d
+      # Plain Postgres has no Supabase auth schema; this shim runs first so
+      # supabase/migrations/0003_auth.sql can add its auth.users foreign key.
+      - ./supabase/local-init/0000_local_auth.sql:/docker-entrypoint-initdb.d/0000_local_auth.sql:ro
+      - ./supabase/migrations/0001_init.sql:/docker-entrypoint-initdb.d/0001_init.sql:ro
+      - ./supabase/migrations/0002_feedback.sql:/docker-entrypoint-initdb.d/0002_feedback.sql:ro
+      - ./supabase/migrations/0003_auth.sql:/docker-entrypoint-initdb.d/0003_auth.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U incident_investigator"]
+      test: ["CMD-SHELL", "pg_isready -U incident_investigator -d incident_investigator"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+      start_period: 5s
 
   redis:
     image: redis:7-alpine
@@ -39,11 +44,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+      start_period: 5s
 
   payment-service:
-    build: ./simulator/services/payment-service
+    build:
+      context: ./simulator/services
+      dockerfile: payment-service/Dockerfile
     environment:
-      PORT: 8080
+      PORT: "8080"
       DATABASE_URL: postgres://incident_investigator:incident_investigator@postgres:5432/incident_investigator
     ports:
       - "8083:8080"
@@ -52,19 +60,24 @@ services:
         condition: service_healthy
 
   checkout-service:
-    build: ./simulator/services/checkout-service
+    build:
+      context: ./simulator/services
+      dockerfile: checkout-service/Dockerfile
     environment:
-      PORT: 8080
+      PORT: "8080"
       PAYMENT_SERVICE_URL: http://payment-service:8080
     ports:
       - "8082:8080"
     depends_on:
-      - payment-service
+      payment-service:
+        condition: service_healthy
 
   inventory-service:
-    build: ./simulator/services/inventory-service
+    build:
+      context: ./simulator/services
+      dockerfile: inventory-service/Dockerfile
     environment:
-      PORT: 8080
+      PORT: "8080"
       REDIS_URL: redis://redis:6379
     ports:
       - "8084:8080"
@@ -73,16 +86,20 @@ services:
         condition: service_healthy
 
   gateway:
-    build: ./simulator/services/gateway
+    build:
+      context: ./simulator/services
+      dockerfile: gateway/Dockerfile
     environment:
-      PORT: 8080
+      PORT: "8080"
       CHECKOUT_SERVICE_URL: http://checkout-service:8080
       INVENTORY_SERVICE_URL: http://inventory-service:8080
     ports:
       - "8081:8080"
     depends_on:
-      - checkout-service
-      - inventory-service
+      checkout-service:
+        condition: service_healthy
+      inventory-service:
+        condition: service_healthy
 
 volumes:
   postgres-data:

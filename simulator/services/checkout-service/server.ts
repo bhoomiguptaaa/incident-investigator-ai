@@ -1,23 +1,43 @@
-/**
- * Trivial placeholder server for docker-compose structural validity.
- * See simulator/services/gateway/server.ts for context on why this
- * exists and what it deliberately does not do.
- */
-import http from "node:http";
+import {
+  startServiceServer,
+  type FaultRouteContext,
+  type FaultRouteResponse,
+} from "../fault-server";
 
-const PORT = Number(process.env.PORT ?? 8080);
-const SERVICE_NAME = "checkout-service";
+const PAYMENT_SERVICE_URL = (process.env.PAYMENT_SERVICE_URL ?? "http://payment-service:8080").replace(/\/$/, "");
 
-const server = http.createServer((req, res) => {
-  if (req.url === "/health") {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ status: "ok", service: SERVICE_NAME }));
-    return;
+async function forward(url: string, context: FaultRouteContext): Promise<FaultRouteResponse> {
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      "x-trace-id": context.traceId,
+      "x-parent-span-id": context.spanId,
+    },
+    signal: AbortSignal.timeout(15_000),
+  });
+  const text = await response.text();
+  let body: unknown = text;
+  try {
+    body = JSON.parse(text) as unknown;
+  } catch {
+    // Keep the plain-text body.
   }
-  res.writeHead(404, { "Content-Type": "application/json" });
-  res.end(JSON.stringify({ error: "not found" }));
-});
+  return { status: response.status, body };
+}
 
-server.listen(PORT, () => {
-  console.log(`${SERVICE_NAME} listening on port ${PORT}`);
+startServiceServer({
+  serviceName: "checkout-service",
+  baseLatencyMs: 12,
+  routes: {
+    "/checkout": async (context) => {
+      const payment = await forward(`${PAYMENT_SERVICE_URL}/pay`, context);
+      if (payment.status >= 500) {
+        return {
+          status: 502,
+          body: { error: `upstream payment-service failed with status ${payment.status}` },
+        };
+      }
+      return { status: 200, body: { ok: true, service: "checkout-service", payment: payment.body } };
+    },
+  },
 });
