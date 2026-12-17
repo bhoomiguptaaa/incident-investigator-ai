@@ -9,3 +9,4 @@ coverage/
 supabase/.temp/
 data/.eval-checkpoint.json
 data/.eval-checkpoint.json.tmp
+data/fault-telemetry/

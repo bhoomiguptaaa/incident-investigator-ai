@@ -1,28 +1,43 @@
+import {
+  startServiceServer,
+  type FaultRouteContext,
+  type FaultRouteResponse,
+} from "../fault-server";
+
+const CHECKOUT_SERVICE_URL = (process.env.CHECKOUT_SERVICE_URL ?? "http://checkout-service:8080").replace(/\/$/, "");
+const INVENTORY_SERVICE_URL = (process.env.INVENTORY_SERVICE_URL ?? "http://inventory-service:8080").replace(
+  /\/$/,
+  "",
+);
+
 /**
- * Trivial placeholder server for docker-compose structural validity.
- *
- * The actual "gateway" service in this project is a data-generation
- * concept (see simulator/fault-injection and simulator/traffic), not a
- * live running microservice — logs and metrics are generated offline by
- * the simulator, not by real request traffic. This server exists only so
- * `docker compose up` has something real to build and run for the
- * `gateway` node in the topology, and answers a basic health check.
+ * Forwards the client request to a downstream service, passing the current
+ * trace/span ids so the whole call chain lands in one trace.
  */
-import http from "node:http";
-
-const PORT = Number(process.env.PORT ?? 8080);
-const SERVICE_NAME = "gateway";
-
-const server = http.createServer((req, res) => {
-  if (req.url === "/health") {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ status: "ok", service: SERVICE_NAME }));
-    return;
+async function forward(url: string, context: FaultRouteContext): Promise<FaultRouteResponse> {
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      "x-trace-id": context.traceId,
+      "x-parent-span-id": context.spanId,
+    },
+    signal: AbortSignal.timeout(15_000),
+  });
+  const text = await response.text();
+  let body: unknown = text;
+  try {
+    body = JSON.parse(text) as unknown;
+  } catch {
+    // Keep the plain-text body.
   }
-  res.writeHead(404, { "Content-Type": "application/json" });
-  res.end(JSON.stringify({ error: "not found" }));
-});
+  return { status: response.status, body };
+}
 
-server.listen(PORT, () => {
-  console.log(`${SERVICE_NAME} listening on port ${PORT}`);
+startServiceServer({
+  serviceName: "gateway",
+  baseLatencyMs: 8,
+  routes: {
+    "/api/checkout": (context) => forward(`${CHECKOUT_SERVICE_URL}/checkout`, context),
+    "/api/inventory": (context) => forward(`${INVENTORY_SERVICE_URL}/inventory`, context),
+  },
 });
