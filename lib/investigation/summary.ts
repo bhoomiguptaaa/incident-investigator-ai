@@ -1,9 +1,8 @@
+import { detectAnomalies, type MetricSeriesAnalysis } from "@/lib/investigation/anomaly-detector";
 import type { Incident, LogEvent, MetricEvent } from "@/lib/types";
 
 const MAX_LOG_SIGNALS = 8;
 const MAX_METRIC_HIGHLIGHTS = 6;
-const MIN_ANOMALY_SERIES_POINTS = 4;
-const METRIC_ANOMALY_RATIO_THRESHOLD = 0.6;
 
 const LOG_LEVEL_PRIORITY: Record<LogEvent["level"], number> = {
   fatal: 4,
@@ -12,13 +11,6 @@ const LOG_LEVEL_PRIORITY: Record<LogEvent["level"], number> = {
   info: 1,
   debug: 0,
 };
-
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  if (sorted.length % 2 === 1) return sorted[mid] ?? 0;
-  return ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
-}
 
 export function buildIncidentSummary(incident: Incident, logEvents: LogEvent[], metricEvents: MetricEvent[]): string {
   const lines: string[] = [
@@ -68,80 +60,52 @@ export function buildIncidentSummary(incident: Incident, logEvents: LogEvent[], 
     }
   }
 
-  const metricSeries = new Map<string, MetricEvent[]>();
-  for (const event of metricEvents) {
-    const key = `${event.service}|${event.metric}`;
-    const series = metricSeries.get(key) ?? [];
-    series.push(event);
-    metricSeries.set(key, series);
-  }
+  const anomalyResult = detectAnomalies(metricEvents);
+  const anomalousSeries = anomalyResult.series
+    .filter((series) => series.isAnomalous)
+    .sort(
+      (a, b) =>
+        b.maxZScore - a.maxZScore ||
+        b.deviationRatio - a.deviationRatio ||
+        a.service.localeCompare(b.service) ||
+        a.metric.localeCompare(b.metric),
+    );
+  const normalSeries = anomalyResult.series
+    .filter((series) => !series.isAnomalous)
+    .sort(
+      (a, b) =>
+        Math.abs(b.peakValue) - Math.abs(a.peakValue) ||
+        a.service.localeCompare(b.service) ||
+        a.metric.localeCompare(b.metric),
+    );
 
-  const highlights = [...metricSeries.values()].map((series) => {
-    series.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
-    let peak = series[0]!;
-    let minPoint = series[0]!;
-    for (const point of series) {
-      if (Math.abs(point.value) > Math.abs(peak.value)) peak = point;
-      if (point.value < minPoint.value) minPoint = point;
+  const topSeries: MetricSeriesAnalysis[] =
+    anomalousSeries.length > 0
+      ? anomalousSeries.slice(0, MAX_METRIC_HIGHLIGHTS)
+      : normalSeries.slice(0, MAX_METRIC_HIGHLIGHTS);
+
+  if (topSeries.length > 0) {
+    if (anomalousSeries.length > 0) {
+      lines.push(
+        `Metric anomalies (${anomalyResult.filteredNormalPoints} normal points filtered, ${anomalyResult.anomalousPoints} anomalous):`,
+      );
+    } else {
+      lines.push("Metric highlights:");
     }
-
-    let isAnomalous = false;
-    let deviationRatio = 0;
-    let earliestBaseline = peak.value;
-    let maxDeviationPoint = peak;
-
-    if (series.length >= MIN_ANOMALY_SERIES_POINTS) {
-      const baseWindow = Math.min(3, Math.max(1, Math.floor(series.length / 4)));
-      earliestBaseline = median(series.slice(0, baseWindow).map((p) => p.value));
-      const scale = Math.max(Math.abs(earliestBaseline), 1.0);
-      for (const point of series) {
-        const ratio = Math.abs(point.value - earliestBaseline) / scale;
-        if (ratio > deviationRatio) {
-          deviationRatio = ratio;
-          maxDeviationPoint = point;
+    for (const metric of topSeries) {
+      if (metric.isAnomalous) {
+        const strongestInterval = metric.intervals.reduce((best, interval) =>
+          interval.maxZScore > best.maxZScore ? interval : best,
+        );
+        if (strongestInterval.direction === "drop") {
+          lines.push(
+            `- ${metric.service} ${metric.metric}: dropped from ${Number(metric.baseline.toFixed(2))} to ${strongestInterval.minValue} (peak ${metric.peakValue}, z=${strongestInterval.maxZScore.toFixed(1)}) window ${strongestInterval.startTimestamp}..${strongestInterval.endTimestamp}`,
+          );
+        } else {
+          lines.push(
+            `- ${metric.service} ${metric.metric}: peak ${metric.peakValue} (baseline ~${Number(metric.baseline.toFixed(2))}, z=${strongestInterval.maxZScore.toFixed(1)}) at ${strongestInterval.peakTimestamp}`,
+          );
         }
-      }
-      isAnomalous = deviationRatio > METRIC_ANOMALY_RATIO_THRESHOLD;
-    }
-
-    return {
-      service: peak.service,
-      metric: peak.metric,
-      peakValue: peak.value,
-      peakTimestamp: peak.timestamp,
-      minValue: minPoint.value,
-      earliestBaseline: Number(earliestBaseline.toFixed(2)),
-      maxDeviationValue: maxDeviationPoint.value,
-      maxDeviationTimestamp: maxDeviationPoint.timestamp,
-      isAnomalous,
-      deviationRatio,
-    };
-  });
-
-  const anomalousHighlights = highlights.filter((h) => h.isAnomalous);
-  const candidateHighlights = anomalousHighlights.length > 0 ? anomalousHighlights : highlights;
-
-  const topMetrics = candidateHighlights
-    .sort((a, b) => {
-      if (a.isAnomalous !== b.isAnomalous) return a.isAnomalous ? -1 : 1;
-      if (a.isAnomalous && b.isAnomalous && b.deviationRatio !== a.deviationRatio) {
-        return b.deviationRatio - a.deviationRatio;
-      }
-      return Math.abs(b.peakValue) - Math.abs(a.peakValue);
-    })
-    .slice(0, MAX_METRIC_HIGHLIGHTS);
-
-  if (topMetrics.length > 0) {
-    lines.push("Metric highlights:");
-    for (const metric of topMetrics) {
-      if (metric.isAnomalous && metric.maxDeviationValue < metric.earliestBaseline * 0.5) {
-        lines.push(
-          `- ${metric.service} ${metric.metric}: dropped from ${metric.earliestBaseline} to ${metric.maxDeviationValue} (peak ${metric.peakValue}) at ${metric.maxDeviationTimestamp}`,
-        );
-      } else if (metric.isAnomalous) {
-        lines.push(
-          `- ${metric.service} ${metric.metric}: peak ${metric.peakValue} (baseline ~${metric.earliestBaseline}) at ${metric.peakTimestamp}`,
-        );
       } else {
         lines.push(`- ${metric.service} ${metric.metric}: peak ${metric.peakValue} at ${metric.peakTimestamp}`);
       }

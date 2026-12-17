@@ -193,6 +193,73 @@ describe("runInvestigation", () => {
     expect(result.predictions[0]?.rootCause).toBe("db_connection_pool_exhaustion");
   });
 
+  it("ranks an upstream faulting service ahead of a downstream cascade candidate", async () => {
+    const documents = await embeddedDocs();
+    const cascadeLogs: LogEvent[] = [
+      {
+        id: "LOG-PAYMENT",
+        incidentId: incident.id,
+        timestamp: "2026-01-01T10:01:00.000Z",
+        service: "payment-service",
+        level: "fatal",
+        template: "payment-service out of memory, process restarting",
+        count: 1,
+      },
+      {
+        id: "LOG-CHECKOUT",
+        incidentId: incident.id,
+        timestamp: "2026-01-01T10:02:00.000Z",
+        service: "checkout-service",
+        level: "error",
+        template: "upstream payment-service timeout",
+        count: 1,
+      },
+    ];
+    const customProvider = {
+      name: "custom-topology-test",
+      async generateCandidates() {
+        return {
+          candidates: [
+            {
+              rootCause: "dependency_timeout",
+              score: 0.95,
+              supportingEvidenceIds: ["LOG-2"],
+              contradictingEvidenceIds: [],
+            },
+            {
+              rootCause: "memory_leak",
+              score: 0.5,
+              supportingEvidenceIds: ["LOG-1"],
+              contradictingEvidenceIds: [],
+            },
+          ],
+        };
+      },
+      async verifyCandidate({ candidate }: { candidate: { supportingEvidenceIds: string[] } }) {
+        return { confirmedEvidenceIds: candidate.supportingEvidenceIds };
+      },
+      async generateActions() {
+        return { actions: ["inspect memory"] };
+      },
+    };
+
+    const result = await runInvestigation({
+      incident,
+      logEvents: cascadeLogs,
+      metricEvents: [],
+      documents,
+      historicalIncidents: [],
+      llmProvider: customProvider,
+      embeddingProvider: createMockEmbeddingProvider(),
+      dependencies: [
+        { sourceService: "gateway", targetService: "checkout-service" },
+        { sourceService: "checkout-service", targetService: "payment-service" },
+      ],
+    });
+
+    expect(result.predictions[0]?.rootCause).toBe("memory_leak");
+  });
+
   describe("against a hallucinating LLM provider (proves the evidence-validation safety property)", () => {
     it("drops fabricated evidence IDs from every candidate's citations", async () => {
       const documents = await embeddedDocs();
