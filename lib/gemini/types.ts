@@ -20,6 +20,12 @@ export interface GenerateCandidatesInput {
   evidenceCatalog: EvidenceCatalogItem[];
   maxCandidates: number;
   /**
+   * Optional compact service dependency topology block. When present, the
+   * prompt tells the model to rank upstream faulting services ahead of
+   * downstream callers reporting cascade symptoms.
+   */
+  serviceTopology?: string;
+  /**
    * When provided, the model is instructed to choose `rootCause` only from
    * this closed set (this app's evaluation harness does exact-string
    * matching against these same slugs, so free-text output can never score

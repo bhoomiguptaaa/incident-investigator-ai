@@ -1,4 +1,5 @@
 import type { EvidenceCatalogItem } from "@/lib/gemini/types";
+import { detectAnomalies } from "@/lib/investigation/anomaly-detector";
 import type { RetrievedDocument } from "@/lib/retrieval/document-retrieval";
 import type { SimilarIncident } from "@/lib/retrieval/similar-incidents";
 import type { LogEvent, MetricEvent } from "@/lib/types";
@@ -8,14 +9,13 @@ import type { LogEvent, MetricEvent } from "@/lib/types";
 // - Logs prioritize severity (fatal > error > warn > info > debug), and
 //   reserve slots for distinct templates before repeated baseline info rows
 //   so low-count fatal OOM or deploy markers are never dropped.
-// - Metrics rank each sample by its normalized deviation from that
-//   (service, metric) series' early baseline, keeping anomalous drops and
-//   low-scale spikes (error_rate, cache_hit_rate) above steady baseline
+// - Metrics rank points inside statistically anomalous windows ahead of
+//   normal baseline points (see anomaly-detector.ts), keeping anomalous drops
+//   and low-scale spikes (error_rate, cache_hit_rate) above steady baseline
 //   memory_mb/latency_ms.
 const MAX_LOG_EVIDENCE = 40;
 const MAX_METRIC_EVIDENCE = 40;
 const MAX_DOC_SUMMARY_CHARS = 800;
-const MIN_ANOMALY_SERIES_POINTS = 4;
 
 const LOG_LEVEL_PRIORITY: Record<LogEvent["level"], number> = {
   fatal: 4,
@@ -24,13 +24,6 @@ const LOG_LEVEL_PRIORITY: Record<LogEvent["level"], number> = {
   info: 1,
   debug: 0,
 };
-
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  if (sorted.length % 2 === 1) return sorted[mid] ?? 0;
-  return ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
-}
 
 function selectLogEvidence(logEvents: LogEvent[]): LogEvent[] {
   const sorted = [...logEvents].sort((a, b) => {
@@ -68,36 +61,19 @@ function selectLogEvidence(logEvents: LogEvent[]): LogEvent[] {
 }
 
 function selectMetricEvidence(metricEvents: MetricEvent[]): MetricEvent[] {
-  const seriesMap = new Map<string, MetricEvent[]>();
-  for (const event of metricEvents) {
-    const key = `${event.service}|${event.metric}`;
-    const list = seriesMap.get(key) ?? [];
-    list.push(event);
-    seriesMap.set(key, list);
-  }
-
-  const scored: Array<{ event: MetricEvent; normalizedDeviation: number }> = [];
-  for (const series of seriesMap.values()) {
-    const ordered = [...series].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
-    const baseWindow = Math.min(3, Math.max(1, Math.floor(ordered.length / 4)));
-    const baseline =
-      ordered.length >= MIN_ANOMALY_SERIES_POINTS
-        ? median(ordered.slice(0, baseWindow).map((p) => p.value))
-        : 0;
-    const scale = Math.max(Math.abs(baseline), 1.0);
-
-    for (const event of ordered) {
-      const normalizedDeviation =
-        ordered.length >= MIN_ANOMALY_SERIES_POINTS ? Math.abs(event.value - baseline) / scale : 0;
-      scored.push({ event, normalizedDeviation });
-    }
-  }
+  const detection = detectAnomalies(metricEvents);
+  const scored = detection.series.flatMap((series) =>
+    series.pointAnalyses.map((point) => ({
+      event: point.event,
+      isAnomalous: point.isAnomalous,
+      zScore: point.zScore,
+    })),
+  );
 
   return scored
     .sort((a, b) => {
-      if (b.normalizedDeviation !== a.normalizedDeviation) {
-        return b.normalizedDeviation - a.normalizedDeviation;
-      }
+      if (a.isAnomalous !== b.isAnomalous) return a.isAnomalous ? -1 : 1;
+      if (b.zScore !== a.zScore) return b.zScore - a.zScore;
       return Math.abs(b.event.value) - Math.abs(a.event.value);
     })
     .slice(0, MAX_METRIC_EVIDENCE)

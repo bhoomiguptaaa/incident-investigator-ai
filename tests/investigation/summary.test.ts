@@ -103,6 +103,7 @@ describe("buildIncidentSummary", () => {
     const summary = buildIncidentSummary(incident, logEvents, metricEvents);
     expect(summary).toContain("[fatal] payment-service: out of memory, process restarting (x1)");
     expect(summary).toContain("checkout-service error_rate: peak 42");
+    expect(summary).toContain("normal points filtered");
     expect(summary).not.toContain("memory_mb");
   });
 });

@@ -26,6 +26,23 @@ describe("buildCandidatesPrompt", () => {
     expect(prompt).toContain("MUST be exactly one of these values");
     expect(prompt).toContain("db_connection_pool_exhaustion, cpu_spike");
   });
+
+  it("includes the topology block and upstream-vs-downstream rule when provided", () => {
+    const prompt = buildCandidatesPrompt({
+      incidentSummary: "checkout failing",
+      evidenceCatalog,
+      maxCandidates: 3,
+      serviceTopology: "Service dependency topology:\n- checkout-service -> payment-service",
+    });
+    expect(prompt).toContain("Service topology:");
+    expect(prompt).toContain("checkout-service -> payment-service");
+    expect(prompt).toContain("upstream faulting services");
+  });
+
+  it("omits the topology block when serviceTopology is not provided", () => {
+    const prompt = buildCandidatesPrompt({ incidentSummary: "checkout failing", evidenceCatalog, maxCandidates: 3 });
+    expect(prompt).not.toContain("Service topology:");
+  });
 });
 
 describe("buildVerifyPrompt", () => {
