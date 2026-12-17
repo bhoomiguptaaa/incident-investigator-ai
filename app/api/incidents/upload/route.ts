@@ -7,8 +7,12 @@ import {
   uploadSeveritySchema,
   uploadedLogLineSchema,
   uploadedMetricLineSchema,
+  otelTraceExportSchema,
+  prometheusQueryResponseSchema,
+  lokiQueryRangeResponseSchema,
 } from "@/lib/security/validation";
 import { withRequestLog } from "@/lib/observability/request-log";
+import { toIncidentTelemetry } from "@/lib/telemetry/to-incident";
 import type { LogEvent, MetricEvent } from "@/lib/types";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -94,9 +98,52 @@ export const POST = withRequestLog("incidents.upload", async (request: Request) 
     metricLines = metricResult.lines;
   }
 
+  // Optional normalized OTel/Prometheus/Loki telemetry files. Each upload is
+  // validated against a minimal Zod schema, then normalized by lib/telemetry.
+  const telemetryFiles = [
+    { field: "otelFile", label: "OTel trace file", schema: otelTraceExportSchema },
+    { field: "prometheusFile", label: "Prometheus file", schema: prometheusQueryResponseSchema },
+    { field: "lokiFile", label: "Loki file", schema: lokiQueryRangeResponseSchema },
+  ] as const;
+  const telemetryInputs: { otel?: unknown; prometheus?: unknown; loki?: unknown } = {};
+  for (const { field, label, schema } of telemetryFiles) {
+    const file = form.get(field);
+    if (file === null || file === undefined) continue;
+    if (!(file instanceof File)) {
+      return NextResponse.json({ error: `${label} must be a file.` }, { status: 400 });
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      return NextResponse.json({ error: `${label} exceeds the 2MB limit.` }, { status: 413 });
+    }
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(await file.text());
+    } catch {
+      return NextResponse.json({ error: `${label} is not valid JSON.` }, { status: 400 });
+    }
+    const parsedSchema = schema.safeParse(parsedJson);
+    if (!parsedSchema.success) {
+      const message = parsedSchema.error.issues.map((issue) => issue.message).join("; ");
+      return NextResponse.json({ error: `Invalid ${label}: ${message}` }, { status: 400 });
+    }
+    if (field === "otelFile") telemetryInputs.otel = parsedSchema.data;
+    else if (field === "prometheusFile") telemetryInputs.prometheus = parsedSchema.data;
+    else telemetryInputs.loki = parsedSchema.data;
+  }
+
   const incidentId = globalThis.crypto.randomUUID();
-  const startedAt = logResult.lines.reduce((min, l) => (l.timestamp < min ? l.timestamp : min), logResult.lines[0]!.timestamp);
-  const affectedServices = [...new Set(logResult.lines.map((l) => l.service))];
+  const telemetryBundle = toIncidentTelemetry(telemetryInputs, { incidentId });
+  const startedAt = [
+    logResult.lines.reduce((min, l) => (l.timestamp < min ? l.timestamp : min), logResult.lines[0]!.timestamp),
+    telemetryBundle.incident.startedAt,
+  ].reduce((min, value) => (value < min ? value : min));
+  const affectedServices = [
+    ...new Set([
+      ...logResult.lines.map((l) => l.service),
+      ...metricLines.map((line) => line.service),
+      ...telemetryBundle.incident.affectedServices,
+    ]),
+  ];
 
   const incident = {
     id: incidentId,
@@ -110,23 +157,29 @@ export const POST = withRequestLog("incidents.upload", async (request: Request) 
     ownerId: user.id,
   };
 
-  const logEvents: LogEvent[] = logResult.lines.map((line) => ({
-    id: globalThis.crypto.randomUUID(),
-    incidentId,
-    timestamp: line.timestamp,
-    service: line.service,
-    level: line.level,
-    template: line.message,
-    count: 1,
-  }));
-  const metricEvents: MetricEvent[] = metricLines.map((line) => ({
-    id: globalThis.crypto.randomUUID(),
-    incidentId,
-    timestamp: line.timestamp,
-    service: line.service,
-    metric: line.metric,
-    value: line.value,
-  }));
+  const logEvents: LogEvent[] = [
+    ...logResult.lines.map((line) => ({
+      id: globalThis.crypto.randomUUID(),
+      incidentId,
+      timestamp: line.timestamp,
+      service: line.service,
+      level: line.level,
+      template: line.message,
+      count: 1,
+    })),
+    ...telemetryBundle.logEvents.map((event) => ({ ...event, id: globalThis.crypto.randomUUID(), incidentId })),
+  ];
+  const metricEvents: MetricEvent[] = [
+    ...metricLines.map((line) => ({
+      id: globalThis.crypto.randomUUID(),
+      incidentId,
+      timestamp: line.timestamp,
+      service: line.service,
+      metric: line.metric,
+      value: line.value,
+    })),
+    ...telemetryBundle.metricEvents.map((event) => ({ ...event, id: globalThis.crypto.randomUUID(), incidentId })),
+  ];
 
   const repository = getRepository();
   await repository.upsertIncident(incident);
