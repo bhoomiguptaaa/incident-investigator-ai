@@ -1,6 +1,13 @@
 import { buildIncidentSummary } from "@/lib/investigation/summary";
 import { buildEvidenceCatalog } from "@/lib/investigation/evidence-catalog";
 import { validateCandidateEvidence } from "@/lib/investigation/evidence-validation";
+import { detectAnomalies } from "@/lib/investigation/anomaly-detector";
+import {
+  buildServiceTopology,
+  computeServiceRootCauseWeights,
+  formatTopologyPromptBlock,
+  rankRootCauseServices,
+} from "@/lib/investigation/topology";
 import { retrieveHybrid } from "@/lib/retrieval/document-retrieval";
 import { findSimilarIncidents } from "@/lib/retrieval/similar-incidents";
 import { computeRankingScore } from "@/lib/scoring/ranking-score";
@@ -14,6 +21,7 @@ import type {
   MetricEvent,
   Prediction,
   Recommendation,
+  ServiceDependency,
 } from "@/lib/types";
 
 export interface RunInvestigationParams {
@@ -30,6 +38,11 @@ export interface RunInvestigationParams {
   topKSimilarIncidents?: number;
   /** Forwarded to the LLM provider's generateCandidates() -- see GenerateCandidatesInput. */
   validRootCauses?: string[];
+  /**
+   * Optional parsed telemetry dependency edges. When omitted or empty, the
+   * topology falls back to the static simulator service map.
+   */
+  dependencies?: ServiceDependency[];
 }
 
 export interface CandidateDiagnostics {
@@ -69,6 +82,30 @@ function average(values: number[]): number {
   return values.reduce((sum, v) => sum + v, 0) / values.length;
 }
 
+const LOG_SIGNAL_WEIGHTS: Record<LogEvent["level"], number> = {
+  debug: 0,
+  info: 0,
+  warn: 1,
+  error: 2,
+  fatal: 3,
+};
+
+/** Per-service fault signal from log severity and anomalous metric windows. */
+function computeServiceSignals(logEvents: LogEvent[], metricEvents: MetricEvent[]): Map<string, number> {
+  const signals = new Map<string, number>();
+  const add = (service: string, value: number) => {
+    if (!(value > 0)) return;
+    signals.set(service, (signals.get(service) ?? 0) + value);
+  };
+  for (const event of logEvents) {
+    add(event.service, LOG_SIGNAL_WEIGHTS[event.level] * event.count);
+  }
+  for (const interval of detectAnomalies(metricEvents).intervals) {
+    add(interval.service, Math.min(10, interval.maxZScore) * interval.anomalousPoints);
+  }
+  return signals;
+}
+
 export async function runInvestigation(params: RunInvestigationParams): Promise<InvestigationResult> {
   const {
     incident,
@@ -83,6 +120,7 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
     topKDocuments = 5,
     topKSimilarIncidents = 3,
     validRootCauses,
+    dependencies,
   } = params;
 
   const startedAt = Date.now();
@@ -91,6 +129,14 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
   const resolvedModelVersions = new Set<string>();
 
   const summary = buildIncidentSummary(incident, logEvents, metricEvents);
+
+  // Topology + statistical anomaly signals shape both the RCA prompt and the
+  // final ranking so upstream root causes outrank downstream cascade callers.
+  const topology = buildServiceTopology(dependencies);
+  const serviceSignals = computeServiceSignals(logEvents, metricEvents);
+  const rootCauseServiceRanking = rankRootCauseServices(topology, serviceSignals);
+  const serviceTopology = formatTopologyPromptBlock(topology, rootCauseServiceRanking);
+  const serviceRootCauseWeights = computeServiceRootCauseWeights(topology, serviceSignals);
 
   const retrievedDocuments = await retrieveHybrid(summary, documents, embeddingProvider, topKDocuments);
   requestCount += 1;
@@ -111,6 +157,7 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
     evidenceCatalog,
     maxCandidates,
     validRootCauses,
+    serviceTopology,
   });
   const { candidates } = candidatesResult;
   addTokenUsage(tokenUsage, candidatesResult.usage);
@@ -118,6 +165,9 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
   requestCount += 1;
 
   const catalogById = new Map(evidenceCatalog.map((item) => [item.id, item]));
+  const serviceBySourceKey = new Map<string, string>();
+  for (const event of logEvents) serviceBySourceKey.set(`log_event:${event.id}`, event.service);
+  for (const event of metricEvents) serviceBySourceKey.set(`metric_event:${event.id}`, event.service);
   const candidateDiagnostics: CandidateDiagnostics[] = [];
 
   for (const rawCandidate of candidates) {
@@ -178,12 +228,28 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
         ? confirmedEvidenceIds.length / validated.supportingEvidenceIds.length
         : 0;
 
+    // Map cited hard evidence back to services, then weight by whether each
+    // service is an upstream fault candidate or a discounted cascade caller.
+    const citedServices = new Set<string>();
+    for (const id of validated.supportingEvidenceIds) {
+      const item = catalogById.get(id);
+      if (!item || (item.sourceType !== "log_event" && item.sourceType !== "metric_event")) continue;
+      const service = serviceBySourceKey.get(`${item.sourceType}:${item.sourceId}`);
+      if (service) citedServices.add(service);
+    }
+    const citedServiceWeights = [...citedServices]
+      .map((service) => serviceRootCauseWeights.get(service))
+      .filter((weight): weight is number => typeof weight === "number");
+    const topologySupport =
+      citedServiceWeights.length > 0 ? Math.max(...citedServiceWeights) : undefined;
+
     const rankingScore = computeRankingScore({
       evidenceCoverage,
       retrievalSimilarity,
       historicalMatch,
       verifierSupport,
       contradictionCount: validated.contradictingEvidenceIds.length,
+      topologySupport,
     });
 
     candidateDiagnostics.push({
