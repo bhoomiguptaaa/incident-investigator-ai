@@ -125,6 +125,7 @@ export async function investigateTelemetryBundle(
     historicalIncidents,
     llmProvider,
     embeddingProvider,
+    dependencies: bundle.dependencies,
   });
 
   return { bundle, result };

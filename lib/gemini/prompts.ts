@@ -9,11 +9,15 @@ export function buildCandidatesPrompt({
   evidenceCatalog,
   maxCandidates,
   validRootCauses,
+  serviceTopology,
 }: GenerateCandidatesInput): string {
   const rootCauseRule =
     validRootCauses && validRootCauses.length > 0
       ? `- "rootCause" MUST be exactly one of these values (choose the closest match, do not paraphrase or invent a new one): ${validRootCauses.join(", ")}.`
       : null;
+  const topologyRule = serviceTopology
+    ? "- Use the service topology below: prefer root causes on upstream faulting services (callees/dependencies) over downstream callers (the services that call them) that only report 502, timeout, or latency cascade symptoms."
+    : null;
 
   return [
     "You are an SRE investigating a production incident. Given the incident summary and a catalog of evidence items (each with a stable ID), propose the most likely root causes.",
@@ -23,11 +27,13 @@ export function buildCandidatesPrompt({
     "- For each candidate, cite the key supporting log, metric, and runbook evidence IDs (e.g. LOG-*, METRIC-*, DOC-*) that justify it.",
     `- Return at most ${maxCandidates} candidates, ordered most likely first.`,
     ...(rootCauseRule ? [rootCauseRule] : []),
+    ...(topologyRule ? [topologyRule] : []),
     "- Respond with strict JSON only, matching this shape:",
     '  {"candidates":[{"rootCause":string,"score":number between 0 and 1,"supportingEvidenceIds":string[],"contradictingEvidenceIds":string[]}]}',
     "",
     "Incident summary:",
     incidentSummary,
+    ...(serviceTopology ? ["", "Service topology:", serviceTopology] : []),
     "",
     "Evidence catalog:",
     formatEvidence(evidenceCatalog),
