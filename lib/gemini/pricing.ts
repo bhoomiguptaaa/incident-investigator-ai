@@ -24,6 +24,9 @@ export const GEMINI_MODEL_PRICING: Record<string, ModelPricing> = {
     thinkingOutputPer1MTokensUsd: 3.5,
     note: "Gemini 2.5 Flash standard rate ($0.15/1M input, $0.60/1M non-thinking output, $3.50/1M thinking output)",
   },
+  // Reported as the resolved backend for the gemini-2.5-flash alias, but cost
+  // estimates use the requested model id (see scripts/evaluate.ts), so this
+  // entry does not drive the historical gemini-2.5-flash report figures.
   "gemini-3.5-flash-lite": {
     inputPer1MTokensUsd: 0.3,
     outputPer1MTokensUsd: 2.5,
@@ -34,6 +37,7 @@ export const GEMINI_MODEL_PRICING: Record<string, ModelPricing> = {
     outputPer1MTokensUsd: 1.5,
     note: "Gemini 3.1 Flash-Lite standard rate ($0.25/1M input, $1.50/1M output incl. thinking)",
   },
+  // Preview alias rate; kept in sync with the GA gemini-3.1-flash-lite entry.
   "gemini-3.1-flash-lite-preview": {
     inputPer1MTokensUsd: 0.25,
     outputPer1MTokensUsd: 1.5,
