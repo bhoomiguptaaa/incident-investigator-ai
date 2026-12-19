@@ -37,6 +37,7 @@ export function investigationResultToResponse(result: InvestigationResult): Inve
     recommendations: result.recommendations,
     evidenceCatalog: result.evidenceCatalog,
     finalRootCause: result.predictions[0]?.rootCause ?? "unknown",
+    ...(result.fallbackReason ? { fallbackReason: result.fallbackReason } : {}),
   };
 }
 

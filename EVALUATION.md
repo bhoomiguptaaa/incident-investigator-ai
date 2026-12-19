@@ -59,7 +59,7 @@
 ## Methodology & Notes
 
 - Benchmarked against the real Gemini API on the held-out test split (n=16) alongside the deterministic non-LLM heuristic baseline.
-- Gemini 2.5 Pro (gemini-2.5-pro) returned HTTP 404 (no longer available to new users), Pro preview / Gemini 4 Pro tiers had free-tier quota limit: 0, and gemini-3.6-flash had a 20 requests/day free-tier cap, so the live benchmark compares gemini-2.5-flash vs. gemini-3.1-flash-lite (primary ablation arm: gemini-3.1-flash-lite) vs. the non-LLM heuristic baseline.
+- Gemini 2.5 Pro (gemini-2.5-pro) returned HTTP 404 (no longer available to new users), other Pro-tier preview models had free-tier quota limit: 0, and gemini-3.6-flash had a 20 requests/day free-tier cap, so the live benchmark compares gemini-2.5-flash vs. gemini-3.1-flash-lite (primary ablation arm: gemini-3.1-flash-lite) vs. the non-LLM heuristic baseline.
 - Heuristic baseline ranks candidate root causes strictly from per-service raw log error/warning volume and time-series metric anomalies mapped across the static service topology (zero LLM calls, zero embeddings, $0.00 cost).
 - Estimated token cost per investigation applies published Gemini API standard paid-tier USD rates (ai.google.dev/gemini-api/docs/pricing) to measured prompt, output, and thinking token counts from usageMetadata; actual free-tier out-of-pocket spend is $0.
 - `gemini-2.5-flash` resolved to the `gemini-3.5-flash-lite` backend in this run. Its reported cost (~$0.00295/investigation) uses the `gemini-2.5-flash` pricing key. Re-pricing the same average tokens with the configured `gemini-3.5-flash-lite` rates in `lib/gemini/pricing.ts` ($0.30/1M input, $2.50/1M output) yields ~$0.00638/investigation. Historical report numbers are left unchanged.

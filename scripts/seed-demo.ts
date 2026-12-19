@@ -15,14 +15,18 @@ import { seedDemoDataset } from "@/lib/db/demo-seed";
 async function main() {
   const summary = await seedDemoDataset(getRepository());
 
-  console.log("Demo seed complete.");
-  console.log(`  services:             ${summary.services}`);
-  console.log(`  service dependencies: ${summary.dependencies}`);
-  console.log(`  incidents:            ${summary.incidents}`);
-  console.log(`  log events:           ${summary.logEvents}`);
-  console.log(`  metric events:        ${summary.metricEvents}`);
-  console.log(`  documents:            ${summary.documents}`);
-  console.log(`  investigation metrics: ${summary.metrics}`);
+  console.log("Demo seed complete. Inserted counts per table:");
+  console.log(`  services:              ${summary.services}`);
+  console.log(`  service_dependencies:  ${summary.dependencies}`);
+  console.log(`  incidents:             ${summary.incidents}`);
+  console.log(`  log_events:            ${summary.logEvents}`);
+  console.log(`  metric_events:         ${summary.metricEvents}`);
+  console.log(`  documents:             ${summary.documents}`);
+  console.log(`  analysis_runs:         ${summary.analysisRuns}`);
+  console.log(`  predictions:           ${summary.predictions}`);
+  console.log(`  evidence:              ${summary.evidence}`);
+  console.log(`  recommendations:       ${summary.recommendations}`);
+  console.log(`  investigation_metrics: ${summary.metrics}`);
 
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     console.log(

@@ -3,6 +3,7 @@ import {
   describeReportProvider,
   getAblationCaptions,
   getDatasetScopeNote,
+  getEvaluationNotes,
   getEvaluationTakeaway,
   getFailureRateContext,
   getLatencyContext,
@@ -31,7 +32,7 @@ function ms(value: number): string {
 
 function usd(value: number | undefined): string {
   const n = value ?? 0;
-  return n === 0 ? "$0.00" : `$${n.toFixed(5)}`;
+  return `$${n.toFixed(5)}`;
 }
 
 function SummaryComparisonChart({
@@ -87,8 +88,7 @@ export default function EvaluationPage() {
   const captions = getAblationCaptions(report);
   const comparisonRows = getModelComparisonRows(report);
   const tradeoff = getModelTradeoff(report);
-  const top1Series = comparisonRows.map((row) => row.top1Accuracy);
-  const evidenceSeries = comparisonRows.map((row) => row.evidenceRecallAt5);
+  const notes = getEvaluationNotes(report);
 
   const topKData = [
     { metric: "Top-1 accuracy", value: primary.top1Accuracy },
@@ -110,21 +110,13 @@ export default function EvaluationPage() {
         </p>
       </div>
 
-      <div className="rounded-lg border border-slate-800 bg-slate-900/40 px-4 py-3 text-xs text-slate-400">
-        {provider.note} {getDatasetScopeNote(report)}
+      <div className="flex flex-col gap-1.5 rounded-lg border border-slate-800 bg-slate-900/40 px-4 py-3 text-xs leading-relaxed text-slate-300">
+        <p>
+          {provider.note} {getDatasetScopeNote(report)}
+        </p>
+        {!headline.sameModel ? <p className="text-sky-200">{getModelSelectionNote(report)}</p> : null}
+        {notes[0] ? <p className="text-amber-200/90">{notes[0]}</p> : null}
       </div>
-
-      {!headline.sameModel ? (
-        <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-100">
-          {getModelSelectionNote(report)}
-        </div>
-      ) : null}
-
-      {report.notes.length > 0 ? (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-          {report.notes[0]}
-        </div>
-      ) : null}
 
       <section>
         <h2 className="mb-3 text-sm font-semibold text-slate-200">
@@ -135,17 +127,10 @@ export default function EvaluationPage() {
             label="Top-1 accuracy"
             value={pct(primary.top1Accuracy)}
             hint={`n=${primary.caseCount} test cases · ${report.model}`}
-            sparkline={top1Series}
-            sparklineLabel="Top-1 accuracy across benchmarks (heuristic, flash, flash-lite)"
             baseline={`Benchmarks: ${comparisonRows.map((row) => `${row.label} ${pct(row.top1Accuracy)}`).join(" · ")}`}
           />
           <StatCard label="Top-3 accuracy" value={pct(primary.top3Accuracy)} baseline={`${report.model} primary ablation arm`} />
-          <StatCard
-            label="Evidence recall@5"
-            value={pct(primary.evidenceRecallAt5)}
-            sparkline={evidenceSeries}
-            sparklineLabel="Evidence recall@5 across benchmarks"
-          />
+          <StatCard label="Evidence recall@5" value={pct(primary.evidenceRecallAt5)} />
           <StatCard label="Unsupported evidence rate" value={pct(primary.unsupportedEvidenceRate)} />
           <StatCard label="Latency P50" value={ms(primary.latencyP50Ms)} />
           <StatCard label="Latency P95" value={ms(primary.latencyP95Ms)} />
@@ -183,6 +168,11 @@ export default function EvaluationPage() {
             <ModelCostLatencyChart data={comparisonRows} />
           </div>
           <p className="mt-2 text-xs leading-relaxed text-slate-400">{tradeoff.note}</p>
+          <p className="mt-1 text-xs leading-relaxed text-amber-200/80">
+            * Reported gemini-2.5-flash cost ($0.00295/investigation) uses the requested gemini-2.5-flash
+            rate. Re-pricing the same average tokens at the resolved gemini-3.5-flash-lite backend rates in
+            lib/gemini/pricing.ts yields ~$0.00638/investigation.
+          </p>
         </section>
       ) : null}
 
@@ -222,7 +212,17 @@ export default function EvaluationPage() {
                     <td className="py-2 pr-4 text-right">
                       {Math.round(entry.summary.averageTotalTokensPerInvestigation ?? 0).toLocaleString()}
                     </td>
-                    <td className="py-2 text-right">{usd(entry.summary.estimatedCostPerInvestigationUsd)}</td>
+                    <td className="py-2 text-right">
+                      {usd(entry.summary.estimatedCostPerInvestigationUsd)}
+                      {entry.resolvedModelVersions?.some((version) => version !== entry.model) ? (
+                        <span
+                          title="Reported at the requested model rate; re-pricing at the resolved backend rate gives ~$0.00638/investigation."
+                          className="ml-0.5 text-amber-300"
+                        >
+                          *
+                        </span>
+                      ) : null}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -289,11 +289,11 @@ export default function EvaluationPage() {
         </div>
       </section>
 
-      {report.notes.length > 0 ? (
+      {notes.length > 0 ? (
         <section className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
           <h2 className="text-sm font-semibold text-slate-200">Notes</h2>
           <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-sm text-slate-400">
-            {report.notes.map((note, index) => (
+            {notes.map((note, index) => (
               <li key={index}>{note}</li>
             ))}
           </ul>

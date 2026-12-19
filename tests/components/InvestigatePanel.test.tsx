@@ -182,4 +182,58 @@ describe("InvestigatePanel", () => {
     await waitFor(() => expect(screen.getByText(/upstream provider error/i)).toBeTruthy());
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it("marks the active progress step as failed when a stream error arrives", async () => {
+    const streamBody = [
+      JSON.stringify({
+        type: "telemetry",
+        incidentId: "INC-1",
+        logEventCount: 12,
+        metricEventCount: 8,
+        anomalyCount: 2,
+        summary: "incident summary",
+      }),
+      JSON.stringify({
+        type: "context",
+        incidentId: "INC-1",
+        retrievedDocuments: 3,
+        similarIncidents: 1,
+        evidenceCatalogSize: 9,
+        rootCauseServices: [{ service: "postgres", score: 5, rank: 1 }],
+      }),
+      JSON.stringify({
+        type: "error",
+        incidentId: "INC-1",
+        code: "upstream",
+        error: "Investigation failed due to an upstream provider error.",
+      }),
+    ].join("\n") + "\n";
+    const encoder = new TextEncoder();
+    const streamResponse = {
+      ok: true,
+      status: 200,
+      body: {
+        getReader() {
+          let sent = false;
+          return {
+            async read() {
+              if (sent) return { done: true, value: undefined };
+              sent = true;
+              return { done: false, value: encoder.encode(streamBody) };
+            },
+          };
+        },
+      },
+    } as unknown as Response;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(streamResponse));
+    const user = userEvent.setup();
+
+    render(<InvestigatePanel incidentId="INC-1" />);
+    await user.click(screen.getByRole("button", { name: "Investigate" }));
+
+    await waitFor(() => expect(screen.getByText(/upstream provider error/i)).toBeTruthy());
+    const failed = document.querySelector('[data-failed="true"]');
+    expect(failed?.textContent).toContain("Ranking causes");
+    expect(failed?.className).toContain("text-red-300");
+  });
 });

@@ -74,6 +74,8 @@ export interface GenerateActionsOutput {
 export interface LLMProvider {
   readonly name: string;
   readonly model?: string;
+  /** Demo-mode only: why a live Gemini call fell back to the mock provider. */
+  readonly fallbackReason?: string;
   generateCandidates(input: GenerateCandidatesInput): Promise<GenerateCandidatesOutput>;
   verifyCandidate(input: VerifyCandidateInput): Promise<VerifyCandidateOutput>;
   generateActions(input: GenerateActionsInput): Promise<GenerateActionsOutput>;
@@ -82,5 +84,7 @@ export interface LLMProvider {
 export interface EmbeddingProvider {
   readonly name: string;
   readonly model?: string;
+  /** Demo-mode only: why a live Gemini call fell back to the mock provider. */
+  readonly fallbackReason?: string;
   embed(texts: string[]): Promise<number[][]>;
 }

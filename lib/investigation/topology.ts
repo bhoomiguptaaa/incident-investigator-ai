@@ -1,6 +1,6 @@
 import { SERVICE_DEPENDENCIES } from "@/simulator/services/graph";
 import { detectAnomalies } from "@/lib/investigation/anomaly-detector";
-import type { LogEvent, MetricEvent } from "@/lib/types";
+import type { Incident, LogEvent, MetricEvent } from "@/lib/types";
 
 /**
  * Directed service dependency graph used for root-cause ranking.
@@ -200,6 +200,40 @@ export function computeServiceRootCauseWeights(
   const normalized = new Map<string, number>();
   for (const [service, weight] of raw) normalized.set(service, weight / max);
   return normalized;
+}
+
+/**
+ * Resolves which service(s) are faulting for an incident. Prefers a service
+ * named by the ground-truth root cause (e.g. redis_unavailable -> redis),
+ * then a service named in the title, then the top evidence-ranked service.
+ */
+export function resolveFaultingServices(params: {
+  incident: Pick<Incident, "title" | "rootCauseTruth">;
+  topology: ServiceTopology;
+  ranking?: readonly RootCauseServiceRanking[];
+}): string[] {
+  const { incident, topology, ranking = [] } = params;
+  const nodes = topology.nodes;
+  const matchesService = (text: string, service: string): boolean => {
+    const lower = text.toLowerCase();
+    const id = service.toLowerCase();
+    return lower.includes(id) || lower.includes(id.replace(/-service$/, ""));
+  };
+  const byTruth = incident.rootCauseTruth
+    ? nodes.filter((service) => matchesService(incident.rootCauseTruth ?? "", service))
+    : [];
+  if (byTruth.length > 0) return byTruth;
+
+  const byTitle = nodes.filter((service) => matchesService(incident.title, service));
+  if (byTitle.length > 0) {
+    const rankOrder = new Map(ranking.map((entry) => [entry.service, entry.rank]));
+    const sorted = [...byTitle].sort(
+      (a, b) => (rankOrder.get(a) ?? Infinity) - (rankOrder.get(b) ?? Infinity) || a.localeCompare(b),
+    );
+    return [sorted[0]!];
+  }
+  const top = ranking[0]?.service;
+  return top ? [top] : [];
 }
 
 /** Ranks services with fault signals, upstream root-cause candidates first. */

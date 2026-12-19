@@ -54,11 +54,6 @@ export default async function HomePage() {
   const openCount = incidents.filter((incident) => incident.status !== "resolved").length;
   const investigatingCount = incidents.filter((incident) => incident.status === "investigating").length;
   const resolvedCount = incidents.filter((incident) => incident.status === "resolved").length;
-  const statusSeries = [
-    incidents.filter((incident) => incident.status === "open").length,
-    investigatingCount,
-    resolvedCount,
-  ];
 
   const activeIncidents = incidents.filter((incident) => incident.status !== "resolved");
   const featuredIncident =
@@ -71,9 +66,6 @@ export default async function HomePage() {
   const recentIncidents = [...incidents]
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
     .slice(0, 8);
-
-  const top1Series = comparisonRows.map((row) => row.top1Accuracy);
-  const evidenceSeries = comparisonRows.map((row) => row.evidenceRecallAt5);
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10">
@@ -125,15 +117,11 @@ export default async function HomePage() {
           label="Total incidents"
           value={String(incidents.length)}
           hint={`${incidents.length} incidents shown; ${report?.datasetSize ?? 56} synthetic incidents used for evaluation`}
-          sparkline={severityCounts.map((item) => item.count)}
-          sparklineLabel="Severity distribution (SEV1 to SEV4)"
         />
         <StatCard
           label="Open / investigating"
           value={String(openCount)}
-          baseline={`${resolvedCount} resolved of ${incidents.length}`}
-          sparkline={statusSeries}
-          sparklineLabel="Status distribution (open, investigating, resolved)"
+          baseline={`${resolvedCount} resolved of ${incidents.length} · ${investigatingCount} investigating`}
         />
         <StatCard
           label="Top-1 accuracy"
@@ -143,8 +131,6 @@ export default async function HomePage() {
               ? `${headline.topModel} · n=${headline.topSummary.caseCount} held-out cases`
               : "No evaluation report yet"
           }
-          sparkline={top1Series.length >= 2 ? top1Series : undefined}
-          sparklineLabel="Top-1 accuracy across benchmarks"
           baseline={
             comparisonRows.length > 0
               ? comparisonRows.map((row) => `${row.label} ${formatPercent(row.top1Accuracy)}`).join(" · ")
@@ -154,9 +140,7 @@ export default async function HomePage() {
         <StatCard
           label="Evidence recall@5"
           value={headline ? formatPercent(headline.topSummary.evidenceRecallAt5) : "—"}
-          hint={headline ? headline.topModel : undefined}
-          sparkline={evidenceSeries.length >= 2 ? evidenceSeries : undefined}
-          sparklineLabel="Evidence recall@5 across benchmarks"
+          hint={headline ? `${headline.topModel} · ${comparisonRows.length} benchmark rows` : undefined}
         />
       </section>
 
@@ -194,8 +178,6 @@ export default async function HomePage() {
               <p className="border-t border-slate-800 pt-3 text-xs text-slate-400">
                 {provider?.label} · n={headline.topSummary.caseCount} held-out test cases.
               </p>
-              <p className="text-xs text-slate-500">{getModelSelectionNote(report)}</p>
-              <p className="text-xs text-slate-500">{getDatasetScopeNote(report)}</p>
             </dl>
           ) : (
             <p className="mt-3 text-sm text-slate-400">
@@ -204,6 +186,13 @@ export default async function HomePage() {
           )}
         </div>
       </section>
+
+      {report && headline ? (
+        <section className="flex flex-col gap-1.5 rounded-lg border border-slate-800 bg-slate-900/40 px-4 py-3 text-xs leading-relaxed text-slate-400">
+          <p>{getModelSelectionNote(report)}</p>
+          <p>{getDatasetScopeNote(report)}</p>
+        </section>
+      ) : null}
 
       {tradeoff && tradeoff.rows.length > 0 ? (
         <section className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">

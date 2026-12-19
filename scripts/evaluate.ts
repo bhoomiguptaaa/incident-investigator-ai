@@ -891,7 +891,7 @@ async function main() {
   const notes = apiKey
     ? [
         `Benchmarked against the real Gemini API on the held-out test split (n=${testManifests.length}) alongside the deterministic non-LLM heuristic baseline.`,
-        `Gemini 2.5 Pro (gemini-2.5-pro) returned HTTP 404 (no longer available to new users), Pro preview / Gemini 4 Pro tiers had free-tier quota limit: 0, and gemini-3.6-flash had a 20 requests/day free-tier cap, so the live benchmark compares ${benchmarkedModelNames.join(" vs. ")} (primary ablation arm: ${primaryModelId}) vs. the non-LLM heuristic baseline.`,
+        `Gemini 2.5 Pro (gemini-2.5-pro) returned HTTP 404 (no longer available to new users), other Pro-tier preview models had free-tier quota limit: 0, and gemini-3.6-flash had a 20 requests/day free-tier cap, so the live benchmark compares ${benchmarkedModelNames.join(" vs. ")} (primary ablation arm: ${primaryModelId}) vs. the non-LLM heuristic baseline.`,
         "Heuristic baseline ranks candidate root causes strictly from per-service raw log error/warning volume and time-series metric anomalies mapped across the static service topology (zero LLM calls, zero embeddings, $0.00 cost).",
         "Estimated token cost per investigation applies published Gemini API standard paid-tier USD rates (ai.google.dev/gemini-api/docs/pricing) to measured prompt, output, and thinking token counts from usageMetadata; actual free-tier out-of-pocket spend is $0.",
         "evidenceRecallAt5 is computed against the full evidence catalog per case (preserving the pipeline contract), while citedEvidenceRecall measures expected evidence tag coverage within the top prediction's cited evidence items.",

@@ -22,6 +22,58 @@ export const dynamic = "force-dynamic";
 // Allow the streamed LLM investigation to finish on Vercel serverless functions.
 export const maxDuration = 60;
 
+// Overall budget for investigation + persistence, comfortably below the 60s
+// Vercel limit so the stream can emit an error event instead of a timeout.
+export const INVESTIGATION_STREAM_DEADLINE_MS = 40_000;
+
+function withDeadline<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`Investigation timed out after ${ms}ms (overall deadline)`)),
+      ms,
+    );
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
+function classifyStreamError(
+  error: unknown,
+  phase: "investigation" | "persist",
+): { code: "rate_limit" | "upstream" | "timeout" | "storage" | "unknown"; message: string } {
+  const raw = error instanceof Error ? error.message : String(error);
+  if (isUpstreamQuotaError(raw) || /\b429\b|quota|rate.?limit/i.test(raw)) {
+    return {
+      code: "rate_limit",
+      message: "The AI provider is temporarily rate-limited or out of quota. Please try again in a minute.",
+    };
+  }
+  if (/timed? ?out|abort/i.test(raw) || (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError"))) {
+    return {
+      code: "timeout",
+      message: "The investigation timed out before completion. Please try again in a minute.",
+    };
+  }
+  if (phase === "persist") {
+    return {
+      code: "storage",
+      message: "The investigation finished but its results could not be saved. Please try again.",
+    };
+  }
+  if (/\b5\d\d\b|upstream|gemini|network|fetch failed|ECONN|ETIMEDOUT/i.test(raw)) {
+    return {
+      code: "upstream",
+      message: "Investigation failed due to an upstream provider error. Please try again in a minute.",
+    };
+  }
+  return {
+    code: "unknown",
+    message: "Investigation failed unexpectedly. Please try again; check the server logs if it continues.",
+  };
+}
+
 /**
  * NDJSON progressive investigation stream.
  * Events: telemetry -> context -> hypotheses -> final (or error).
@@ -68,39 +120,56 @@ export const POST = withRequestLog(
       .map((other) => ({ incident: other, summary: buildHistoricalSummary(other) }));
 
     const llmProvider = getLLMProvider();
-    const modelName = llmProvider.model ?? llmProvider.name;
+    const modelNameForFailure = llmProvider.model ?? llmProvider.name;
     const encoder = new TextEncoder();
 
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
+        let closed = false;
         const send = (event: InvestigationStreamEvent) => {
-          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+          if (closed) return;
+          try {
+            controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+          } catch (sendError) {
+            console.error(`Failed to enqueue stream event for ${incident.id}:`, sendError);
+          }
         };
 
+        let phase: "investigation" | "persist" = "investigation";
         try {
-          const result = await runInvestigation({
-            incident,
-            logEvents,
-            metricEvents,
-            documents,
-            historicalIncidents,
-            llmProvider,
-            embeddingProvider: getEmbeddingProvider(),
-            validRootCauses: incident.ownerId === null ? [...FAULT_SLUGS] : undefined,
-            onEvent: (event) => {
-              send(event);
-            },
-          });
+          const result = await withDeadline(
+            runInvestigation({
+              incident,
+              logEvents,
+              metricEvents,
+              documents,
+              historicalIncidents,
+              llmProvider,
+              embeddingProvider: getEmbeddingProvider(),
+              validRootCauses: incident.ownerId === null ? [...FAULT_SLUGS] : undefined,
+              onEvent: (event) => {
+                send(event);
+              },
+            }),
+            INVESTIGATION_STREAM_DEADLINE_MS,
+          );
 
-          const report = await persistInvestigationResult(repository, result);
+          phase = "persist";
+          const report = await withDeadline(
+            persistInvestigationResult(repository, result),
+            10_000,
+          );
           await saveInvestigationMetricSafely(
             repository,
-            buildSuccessMetric({ incidentId: incident.id, modelName, result }),
+            buildSuccessMetric({ incidentId: incident.id, modelName: llmProvider.model ?? llmProvider.name ?? modelNameForFailure, result }),
           );
+          if (llmProvider.fallbackReason) {
+            console.warn(`Investigation ${incident.id}: ${llmProvider.fallbackReason}`);
+          }
           send({ type: "final", incidentId: incident.id, report });
         } catch (error) {
-          const message = error instanceof Error ? error.message : "Investigation failed";
-          console.error(`Investigation stream failed for ${incident.id}:`, message);
+          const rawMessage = error instanceof Error ? error.message : String(error);
+          console.error(`Investigation stream failed for ${incident.id} during ${phase}:`, rawMessage);
           try {
             await repository.saveAnalysisRun({
               id: globalThis.crypto.randomUUID(),
@@ -114,26 +183,35 @@ export const POST = withRequestLog(
           } catch (persistError) {
             console.error("Failed to save failed analysis run:", persistError);
           }
-          await saveInvestigationMetricSafely(
-            repository,
-            buildFailureMetric({
-              incidentId: incident.id,
-              modelName,
-              latencyMs: Date.now() - startedAt,
-              error: message,
-            }),
-          );
-          const quota = isUpstreamQuotaError(message);
+          try {
+            await saveInvestigationMetricSafely(
+              repository,
+              buildFailureMetric({
+                incidentId: incident.id,
+                modelName: llmProvider.model ?? llmProvider.name ?? modelNameForFailure,
+                latencyMs: Date.now() - startedAt,
+                error: rawMessage,
+              }),
+            );
+          } catch (metricError) {
+            console.error("Failed to record failed investigation metric:", metricError);
+          }
+          const classified = classifyStreamError(error, phase);
           send({
             type: "error",
             incidentId: incident.id,
-            code: quota ? "rate_limit" : "upstream",
-            error: quota
-              ? "The AI provider is temporarily rate-limited or out of quota. Please try again in a minute."
-              : "Investigation failed due to an upstream provider error.",
+            code: classified.code,
+            error: classified.message,
           });
         } finally {
-          controller.close();
+          if (!closed) {
+            closed = true;
+            try {
+              controller.close();
+            } catch (closeError) {
+              console.error(`Failed to close stream for ${incident.id}:`, closeError);
+            }
+          }
         }
       },
     });

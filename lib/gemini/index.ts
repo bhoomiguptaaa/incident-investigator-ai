@@ -8,7 +8,7 @@ let cachedEmbedding: EmbeddingProvider | null = null;
 
 /**
  * True for upstream Gemini quota / rate-limit failures (the provider throws
- * `Gemini <op> failed with status 429`). Used by demo-mode fallback.
+ * `Gemini <op> failed with status 429`).
  */
 export function isGeminiQuotaError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
@@ -16,13 +16,53 @@ export function isGeminiQuotaError(error: unknown): boolean {
 }
 
 /**
- * Wraps a real provider so that, when demo mode is on, a live quota /
- * rate-limit error falls back to the deterministic mock provider instead of
- * failing the investigation. Other errors still propagate unchanged.
+ * True for transient upstream failures that should trigger demo-mode fallback:
+ * quota/rate limits, 5xx responses (e.g. 503), timeouts, and network errors.
+ * Non-demo deployments stay strict and never use this fallback.
  */
-function withQuotaFallback<T extends object>(primary: T, fallback: T): T {
-  return new Proxy(primary, {
+export function isGeminiTransientError(error: unknown): boolean {
+  if (isGeminiQuotaError(error)) return true;
+  const message = error instanceof Error ? error.message : String(error);
+  const name = error instanceof Error ? error.name : "";
+  if (name === "TimeoutError" || name === "AbortError") return true;
+  return /\b5\d\d\b|timed? ?out|abort|network|fetch failed|ECONN|ENOTFOUND|ETIMEDOUT|ECONNRESET|socket hang up/i.test(
+    message,
+  );
+}
+
+/** Short user-visible reason for a demo-mode fallback. */
+export function getGeminiFallbackReason(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  const statusMatch = message.match(/\b(5\d\d)\b/);
+  if (/\b503\b/.test(message)) return "Gemini 503 — fell back to mock";
+  if (statusMatch?.[1]) return `Gemini ${statusMatch[1]} — fell back to mock`;
+  if (isGeminiQuotaError(error)) return "Gemini 429 quota/rate limit — fell back to mock";
+  if (/timed? ?out|abort|timeout/i.test(message)) return "Gemini timeout — fell back to mock";
+  return "Gemini network error — fell back to mock";
+}
+
+/**
+ * Wraps a real provider so that, when demo mode is on, a transient upstream
+ * failure (quota/rate limit, 5xx, timeout, or network error) falls back to the
+ * deterministic mock provider instead of failing or hanging. After the first
+ * fallback, later calls on the same provider go straight to the mock.
+ * Other errors still propagate unchanged.
+ */
+function withTransientFallback<T extends object>(primary: T, fallback: T): T {
+  let usingFallback = false;
+  let fallbackReason: string | undefined;
+
+  const proxy = new Proxy(primary, {
     get(target, prop, receiver) {
+      if (prop === "fallbackReason") return fallbackReason;
+      if (usingFallback) {
+        const fallbackValue = Reflect.get(fallback, prop, fallback);
+        if (typeof fallbackValue === "function") {
+          return (...args: unknown[]) =>
+            Promise.resolve((fallbackValue as (...fnArgs: unknown[]) => unknown).apply(fallback, args));
+        }
+        if (prop === "name" || prop === "model") return fallbackValue;
+      }
       const value = Reflect.get(target, prop, receiver);
       if (typeof value !== "function") return value;
       const fallbackValue = Reflect.get(fallback, prop, fallback);
@@ -30,9 +70,11 @@ function withQuotaFallback<T extends object>(primary: T, fallback: T): T {
         try {
           return await (value as (...fnArgs: unknown[]) => unknown).apply(target, args);
         } catch (error) {
-          if (typeof fallbackValue === "function" && isGeminiQuotaError(error)) {
+          if (typeof fallbackValue === "function" && isGeminiTransientError(error)) {
+            usingFallback = true;
+            fallbackReason = getGeminiFallbackReason(error);
             console.warn(
-              `Gemini quota/rate-limit error; falling back to the deterministic mock provider (DEMO_MODE): ${
+              `${fallbackReason} (DEMO_MODE): ${
                 error instanceof Error ? error.message : String(error)
               }`,
             );
@@ -43,6 +85,8 @@ function withQuotaFallback<T extends object>(primary: T, fallback: T): T {
       };
     },
   });
+
+  return proxy;
 }
 
 export function getLLMProvider(): LLMProvider {
@@ -55,7 +99,7 @@ export function getLLMProvider(): LLMProvider {
   }
 
   const primary = createGeminiLLMProvider({ apiKey, model: process.env.GEMINI_MODEL });
-  cachedLLM = isDemoMode() ? withQuotaFallback(primary, createMockLLMProvider()) : primary;
+  cachedLLM = isDemoMode() ? withTransientFallback(primary, createMockLLMProvider()) : primary;
   return cachedLLM;
 }
 
@@ -69,7 +113,7 @@ export function getEmbeddingProvider(): EmbeddingProvider {
   }
 
   const primary = createGeminiEmbeddingProvider({ apiKey, model: process.env.GEMINI_EMBED_MODEL });
-  cachedEmbedding = isDemoMode() ? withQuotaFallback(primary, createMockEmbeddingProvider()) : primary;
+  cachedEmbedding = isDemoMode() ? withTransientFallback(primary, createMockEmbeddingProvider()) : primary;
   return cachedEmbedding;
 }
 
