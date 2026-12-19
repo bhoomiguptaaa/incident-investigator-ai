@@ -50,11 +50,12 @@ describe("NavBar", () => {
     expect(screen.getByRole("link", { name: "Upload" }).getAttribute("aria-current")).toBeNull();
   });
 
-  it("shows the user's email and a Sign out button when signed in", async () => {
+  it("shows the user's email and a Log out button instead of Log in when signed in", async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: "U1", email: "a@example.com" });
     render(await NavBar());
     expect(screen.getByText("a@example.com")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Log out" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
   });
 
   it("hides the Upload link when signed out and shows it when signed in", async () => {
