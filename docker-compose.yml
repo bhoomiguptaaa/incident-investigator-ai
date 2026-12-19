@@ -27,6 +27,8 @@ services:
       - ./supabase/migrations/0001_init.sql:/docker-entrypoint-initdb.d/0001_init.sql:ro
       - ./supabase/migrations/0002_feedback.sql:/docker-entrypoint-initdb.d/0002_feedback.sql:ro
       - ./supabase/migrations/0003_auth.sql:/docker-entrypoint-initdb.d/0003_auth.sql:ro
+      - ./supabase/migrations/0004_observability.sql:/docker-entrypoint-initdb.d/0004_observability.sql:ro
+      - ./supabase/migrations/0005_evidence_detail.sql:/docker-entrypoint-initdb.d/0005_evidence_detail.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U incident_investigator -d incident_investigator"]
       interval: 5s

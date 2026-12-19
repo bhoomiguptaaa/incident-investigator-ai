@@ -1,360 +1,178 @@
 # AI Production Incident Investigator
 
-An AI-assisted investigation platform for simulated production incidents. It
-ingests logs and metrics from a fault-injected microservice simulator,
-retrieves runbooks and similar historical incidents with embeddings, and
-produces evidence-linked, ranked root-cause predictions instead of an
-unverifiable free-text answer.
+Evidence-grounded root-cause investigation for simulated and ingested microservice incidents — combining OpenTelemetry, Prometheus, and Loki telemetry parsing, robust z-score anomaly pre-filtering, directed service topology weighting, pgvector hybrid retrieval, and citation-validated Gemini RCA with deterministic mock fallback.
 
-## Why this isn't a chatbot
+**Live Demo:** https://incident-investigator-ai-mu.vercel.app
 
-Every root-cause candidate the model proposes must cite evidence IDs from a
-catalog built from real stored log events, metric events, retrieved
-runbooks, and retrieved historical incidents. Citations that reference an ID
-outside that catalog are detected and dropped before the user ever sees
-them (`lib/investigation/evidence-validation.ts`). The displayed ranking is
-a transparent heuristic — evidence coverage, retrieval similarity,
-historical match, and independent-verifier agreement, minus a contradiction
-penalty (`lib/scoring/ranking-score.ts`) — not the model's own self-reported
-confidence, which the project's design doc explicitly warns against
-presenting as a calibrated probability.
+[![CI](https://github.com/bhoomiguptaaa/incident-investigator-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/bhoomiguptaaa/incident-investigator-ai/actions/workflows/ci.yml)
+[![Docker & Schema Check](https://github.com/bhoomiguptaaa/incident-investigator-ai/actions/workflows/docker-check.yml/badge.svg)](https://github.com/bhoomiguptaaa/incident-investigator-ai/actions/workflows/docker-check.yml)
+[![Next.js 16.3.5](https://img.shields.io/badge/Next.js-16.3.5-000000?logo=nextdotjs&logoColor=white)](package.json)
+[![TypeScript 6.0.3](https://img.shields.io/badge/TypeScript-6.0.3-3178C6?logo=typescript&logoColor=white)](package.json)
+[![Vitest 99 files | 549 tests passing](https://img.shields.io/badge/Vitest-99%20files%20%7C%20549%20tests%20passing-6E9F18?logo=vitest&logoColor=white)](package.json)
 
-## Runs with zero external accounts
+---
 
-Every external integration sits behind a provider interface with two
-implementations: a real one (used when credentials are configured) and a
-deterministic mock (the default). This means `npm install && npm run dev`
-gives you the entire system — API, RAG pipeline, evidence checking,
-evaluation — end to end, with no Gemini key, no Supabase project, and no
-Docker.
+## Screenshots
 
-| Integration | Real implementation | Default (no credentials) |
-| --- | --- | --- |
-| LLM generation | Gemini API (`lib/gemini/gemini-provider.ts`) | Deterministic keyword-matching mock (`lib/gemini/mock-provider.ts`) |
-| Embeddings | Gemini embeddings | Deterministic feature-hashed mock |
-| Database | Supabase Postgres + pgvector (`lib/db/supabase-repository.ts`) | In-memory repository (`lib/db/memory-repository.ts`) |
-| Rate limiting | Upstash Redis REST API | In-memory token bucket |
+### Incident Investigation & Cited Timeline (`INC-01-0001`)
 
-Set `GEMINI_API_KEY` / `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` /
-`UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (see
-[`.env.example`](.env.example)) to switch each one on independently — the
-app doesn't require all three at once.
+Dependency strip highlighting the upstream faulting service (`postgres`, red) vs. cascade callers (`checkout-service`, `payment-service`, amber), ranked root-cause prediction with verified `SUPPORTS` log citations, P1–P3 recommended actions, metric overlay chart, and `CITED` timeline highlighting.
 
-**Exception:** the database and authentication integrations are not
-independently switchable from each other. Setting `SUPABASE_URL` +
-`SUPABASE_SERVICE_ROLE_KEY` (a real, persistent database) without also
-setting `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` (real
-auth) makes the app refuse to start — see the Authentication section below
-and `lib/config/validate-env.ts`.
+![Incident detail view showing service dependency strip, ranked root causes, evidence citations, and timeline](docs/assets/incident-detail.png)
 
-## Authentication and uploading your own incidents
+### Runtime Observability (`/observability`)
 
-The app supports two incident workflows:
+Live investigation telemetry across `/api/incidents/:id/investigate`, `/stream`, and `/api/webhooks/alert` — total runs, success/failure rate, P50/P95 latency, token usage, estimated USD cost, the simulated mock-provider notice when running without live Gemini tokens, and recent investigation logs.
 
-- **Seeded catalog (public)**: a fixed set of 56 incidents generated from the fault-injection
-  simulator, available to all users.
-- **Uploaded incidents (private)**: users can authenticate and upload their own incident logs to
-  investigate privately.
+![Observability view showing KPI summary cards, mock-provider banner, and recent investigation logs](docs/assets/observability.png)
 
-### Authentication
-
-Authentication uses **Supabase Auth** (email + password). Set `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_ANON_KEY` to enable real authentication; unset (and with `SUPABASE_URL` /
-`SUPABASE_SERVICE_ROLE_KEY` also unset), the app falls back to an in-memory mock auth provider (no
-account creation or login required for local dev or CI). **If a real database is configured**
-(`SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` set), real auth is no longer optional: the app
-refuses to start unless `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` are also set,
-rather than running the insecure mock auth provider against real, persistent data — see
-`lib/config/validate-env.ts`.
-
-A real Supabase project has "Confirm email" enabled by default, which requires the user to click a
-confirmation link before their first login works — sign-up alone won't establish a session. Disable
-it in the Supabase project's Auth settings if you want immediate-login sign-up instead.
-
-### Uploading incidents
-
-Authenticated users can upload JSON Lines files containing incident logs and metrics. Each file is
-capped at 2MB; oversized files are rejected before parsing.
-
-- **Log file** (required): one JSON object per line with fields `{timestamp, service, level, message}`
-  - `timestamp`: UTC ISO 8601 string, `Z`-suffixed (e.g., `"2026-08-23T10:30:00Z"`) — timezone-offset
-    forms like `"2026-08-23T10:30:00+05:00"` are rejected
-  - `service`: string name of the service (e.g., `"checkout-service"`)
-  - `level`: one of `debug`, `info`, `warn`, `error`, `fatal` (lowercase; other values are rejected)
-  - `message`: string content of the log line
-
-- **Metrics file** (optional): one JSON object per line with fields `{timestamp, service, metric, value}`
-  - `timestamp`: UTC ISO 8601 string, `Z`-suffixed (same constraint as above)
-  - `service`: string name of the service
-  - `metric`: string metric name (e.g., `"cpu_percent"`, `"memory_mb"`)
-  - `value`: numeric value
-
-Once uploaded, the incident can be investigated through the same pipeline as the seeded catalog,
-with full access to evidence ranking, runbook retrieval, and root-cause analysis.
-
-## Environment variables
-
-| Variable | Server-only | Purpose | Default |
-| --- | --- | --- | --- |
-| `GEMINI_API_KEY` | Yes | Gemini API key for real LLM generation and embeddings | Mock keyword-based provider |
-| `GEMINI_MODEL` | Yes | Gemini model identifier | `gemini-3.6-flash` |
-| `GEMINI_EMBED_MODEL` | Yes | Gemini embedding model | `gemini-embedding-001` |
-| `SUPABASE_URL` | Yes | Supabase project URL (database) | In-memory repository |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase service role key (server-side database access) | In-memory repository |
-| `NEXT_PUBLIC_SUPABASE_URL` | Yes* | Supabase project URL (auth) | Mock auth provider |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes* | Supabase anonymous key (auth) | Mock auth provider |
-| `UPSTASH_REDIS_REST_URL` | Yes | Upstash Redis REST endpoint (rate limiting) | In-memory token bucket |
-| `UPSTASH_REDIS_REST_TOKEN` | Yes | Upstash Redis authentication token | In-memory token bucket |
-
-\* Named `NEXT_PUBLIC_*` per Supabase's convention (these values are safe to expose), but read
-server-side only in this app — the browser never calls Supabase directly; see the CSP note in
-`next.config.mjs`.
-
-`SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY`
-must be configured together in one direction: setting the database pair without the auth pair
-causes the app to refuse to start and fail every request (auth without a database is fine — it
-just runs real auth against the in-memory repository); see `lib/config/validate-env.ts`.
-
-## Quickstart
-
-```bash
-npm install
-npm run dev        # http://localhost:3000, fully functional with zero accounts
-npm test            # 322 unit/integration tests (67 files), all against mocks
-npm run typecheck
-npm run lint
-npm run build
-```
-
-To regenerate the synthetic dataset or re-run the evaluation harness:
-
-```bash
-npm run gen:incidents   # regenerate data/incident-manifests/*.json
-npm run seed             # load incidents + runbooks into the active repository
-npm run evaluate          # re-run the held-out evaluation, write data/evaluation-report.json
-```
+---
 
 ## Architecture
 
-```text
-Browser
- |
- v
-Next.js App Router (Vercel)
- |
- +--> Server-side API routes (app/api/**)
- |      +--> lib/gemini        LLMProvider / EmbeddingProvider (real + mock)
- |      +--> lib/retrieval     hybrid vector+keyword doc search, similar-incident search
- |      +--> lib/investigation summary builder, evidence catalog, pipeline orchestrator
- |      +--> lib/scoring       ranking-score heuristic
- |      +--> lib/security      Zod validation, rate limiting
- |
- +--> lib/db (Repository interface) --> Supabase Postgres + pgvector, or in-memory
+Every root-cause candidate must cite `LOG-*`, `METRIC-*`, `DOC-*`, or `INC-*` IDs from a bounded evidence catalog (`lib/investigation/evidence-catalog.ts`). Hallucinated citations outside the catalog are dropped (`lib/investigation/evidence-validation.ts`), an independent verifier pass checks cited evidence, and final ranking blends evidence coverage (`0.35`), retrieval similarity (`0.30`), historical match (`0.20`), verifier support (`0.15`), contradiction penalties (up to `-0.30`), and upstream topology support (`0.15` blend in `lib/scoring/ranking-score.ts`) rather than trusting raw LLM self-reported confidence.
 
-Local only:
-simulator/  fault injectors + traffic generator -> data/incident-manifests/*.json
+```mermaid
+flowchart LR
+    Ingest["Telemetry Ingestion\nOTel / Prometheus / Loki parsers\nfault:inject CLI, JSONL Upload"] --> PreFilter["Pre-filtering & Topology\nZ-score metric anomalies (|z| >= 3)\nDirected service dependency graph"]
+    Webhook["POST /api/webhooks/alert\nZod + Bearer secret + 60s max"] --> Pipeline
+    PreFilter --> Retrieval["Hybrid Retrieval (pgvector / Memory)\n0.7 vector + 0.3 IDF keyword runbooks\nSimilar historical incidents"]
+    Ingest --> Pipeline["Investigation Pipeline\nCapped catalog (40 logs / 40 metrics)"]
+    Retrieval --> Pipeline
+    Pipeline --> Gemini["Gemini RCA & Verifier\nCitation check + heuristic score blend\nNon-demo: 12s attempt / 38s deadline\nDEMO_MODE: 10s / 12s (0 timeout retries)"]
+    Gemini -- "DEMO_MODE=true transient fault\n(429 / 5xx / timeout / network)" --> Breaker["Per-Instance Circuit Breaker\n120s cooldown -> Mock fallback"]
+    Gemini --> Persist["Persist Run & Metrics\nanalysis_runs + investigation_metrics"]
+    Breaker --> Persist
+    Persist --> Stream["NDJSON Stream & Client\n5s keepalive heartbeats (40s server cap)\nInvestigatePanel 45s client abort"]
+    Persist --> Obs["/observability & Structured Logs\nKPIs, latency, tokens, cost, recent logs"]
 ```
 
-The investigation pipeline (`lib/investigation/pipeline.ts`) runs as
-discrete, independently-testable stages: build a compact incident summary →
-hybrid-retrieve runbooks and similar historical incidents → build a stable
-evidence catalog → generate ranked root-cause candidates → validate every
-citation against the real catalog → independently re-verify each
-candidate's evidence → compute the ranking score → generate recommended
-actions.
+### Resilience, Streaming & Ingestion Components
 
-## The dataset
+- **Telemetry ingestion**:
+  - [`lib/telemetry/otel-parser.ts`](lib/telemetry/otel-parser.ts), [`lib/telemetry/prometheus-parser.ts`](lib/telemetry/prometheus-parser.ts), and [`lib/telemetry/loki-parser.ts`](lib/telemetry/loki-parser.ts) normalize OTLP spans/service edges, Prometheus matrix/vector samples, and Loki log streams.
+  - Authenticated users can upload custom JSONL logs (required) and metrics (optional, 2 MB max per file, strict `Z`-suffixed UTC ISO timestamps) via `/incidents/upload` (`POST /api/incidents/upload`).
+  - `POST /api/webhooks/alert` ([`app/api/webhooks/alert/route.ts`](app/api/webhooks/alert/route.ts), `maxDuration = 60`) accepts webhook alerts (validated with Zod + optional `ALERT_WEBHOOK_SECRET`), runs the investigation pipeline, records an `investigation_metrics` row, and returns ranked root cause and citations.
+- **Anomaly pre-filtering & topology weighting**:
+  - [`lib/investigation/anomaly-detector.ts`](lib/investigation/anomaly-detector.ts) compares each `(service, metric)` series (`MIN_ANOMALY_SERIES_POINTS = 4`) against an early baseline window (`BASELINE_WINDOW_MAX = 3`) using robust z-score (`ANOMALY_Z_SCORE_THRESHOLD = 3`).
+  - [`lib/investigation/topology.ts`](lib/investigation/topology.ts) builds the directed dependency graph (`source_service -> target_service`, falling back to the 6-service static simulator map when telemetry edges are absent) and discounts downstream cascade callers (`CASCADE_DISCOUNT = 0.3`) so upstream faulting dependencies rank above callers reporting downstream timeouts/5xxs.
+- **Timeouts, retries, circuit breaker & streaming**:
+  - **Non-demo Gemini calls** ([`lib/gemini/gemini-provider.ts`](lib/gemini/gemini-provider.ts)): `12s` per-attempt timeout (`timeoutMs: 12_000`), `maxRetries: 2` (`maxTimeoutRetries: 1`), and `38s` overall call deadline (`overallDeadlineMs: 38_000`). Rate-limit/transient status retries are capped by `maxServerRetryDelayMs: 10_000` and short-circuit immediately on permanent zero quota (`limit: 0`).
+  - **`DEMO_MODE=true` fast failover** ([`lib/gemini/index.ts`](lib/gemini/index.ts)): `DEMO_GEMINI_RETRY_OPTIONS` tightens calls to a `10s` per-attempt timeout, `0` timeout retries (`maxTimeoutRetries: 0`), and a `12s` overall deadline. On `429`, `5xx`, timeout, or network error, `withTransientFallback` trips a **120-second (`120_000ms`) per-instance cooldown circuit breaker** so subsequent pipeline stages reuse the deterministic mock provider immediately instead of waiting again.
+  - **Progressive NDJSON stream** ([`app/api/incidents/[id]/investigate/stream/route.ts`](app/api/incidents/%5Bid%5D/investigate/stream/route.ts), `maxDuration = 60`): enforces a `40s` server investigation deadline (`INVESTIGATION_STREAM_DEADLINE_MS`), emits `5s` `keepalive` heartbeats (`STREAM_KEEPALIVE_INTERVAL_MS`), streams `telemetry` -> `context` -> `hypotheses` -> `final` (or `error`), and closes the controller cleanly in `finally`.
+  - **Client timeout guard** ([`components/InvestigatePanel.tsx`](components/InvestigatePanel.tsx)): applies a `45s` client `AbortController` timeout (`INVESTIGATION_CLIENT_TIMEOUT_MS`), never falls back to a second `POST /api/incidents/:id/investigate` call on timeout or stream error, and only uses the JSON endpoint when no readable response stream body exists.
+- **Observability** ([`OBSERVABILITY.md`](OBSERVABILITY.md)): `/observability` displays `investigation_metrics` stored in Supabase ([`supabase/migrations/0004_observability.sql`](supabase/migrations/0004_observability.sql)) or memory, while [`lib/observability/request-log.ts`](lib/observability/request-log.ts) emits structured metadata-only JSON logs (`routeName`, `method`, `status`, `durationMs`, `timestamp`) without payload bodies.
 
-`simulator/fault-injection/` implements 8 fault types (connection-pool
-exhaustion, slow query, memory leak, dependency timeout, CPU spike, Redis
-unavailable, worker backlog, bad-config deploy) against a 6-service
-topology (`client → gateway → checkout-service → payment-service →
-postgres`, `gateway → inventory-service → redis`), each with a seeded RNG
-for reproducibility and a machine-checkable ground-truth manifest (fault
-slug, root service, affected services, expected evidence tags, valid
-remediation actions). `npm run gen:incidents` produced the 56 incidents
-committed under `data/incident-manifests/`, stratified into dev/validation/test
-splits per fault type (`lib/evaluation/split.ts`), targeting roughly
-60/20/20 — in practice 32/8/16 (57% / 14% / 29%), because each fault type
-only has 7 incidents and 7 × 0.6/0.2/0.2 rounds to 4/1/2 per type rather
-than landing exactly on the target ratio.
+---
 
-Incident titles are symptom-level and picked pseudo-randomly per incident
-(not 1:1 with the fault type), and severity/status are similarly
-decoupled from the fault — see the comment at the top of
-`scripts/generate-incidents.ts` for why: a title or severity that gave
-away the diagnosis would let a model score well by echoing it back
-rather than by reasoning over the evidence.
+## Benchmarks & Datasets
 
-`docker-compose.yml` and `simulator/services/*/Dockerfile` model the same
-topology as live containers per the original plan, but were **not runnable
-in the build environment** (no Docker installed there) — they're
-structurally written against the plan and documented as unverified;
-confirm with `docker compose up` on a machine that has Docker.
+### Dataset Scope Clarification
 
-## Measured evaluation (mock-provider baseline)
+| Dataset / Artifact | Size & Split | Purpose | Provider / Caveat |
+| --- | --- | --- | --- |
+| **Demo seed** (`npm run seed:demo`, `DEMO_MODE=true`) | **5** incidents (`INC-01-0001`, `INC-02-0046`, `INC-01-0072`, `INC-01-0055`, `INC-02-0028`) | Public UI demo with 2 active + 3 resolved scenarios & pre-run reports | Deterministic mock vectors/predictions; never calls Gemini during seeding |
+| **Main evaluation** ([`data/evaluation-report.json`](data/evaluation-report.json)) | **56** synthetic incidents (`32` dev / `8` val / **`16` held-out test**) across 8 fault types | Live Gemini API vs. heuristic evaluation & Ablations A–D | Measured on `n=16` held-out synthetic cases; see [`EVALUATION.md`](EVALUATION.md) & [`FAILURE_ANALYSIS.md`](FAILURE_ANALYSIS.md) |
+| **Multi-seed mock harness** ([`data/evaluation-report-mock-216.json`](data/evaluation-report-mock-216.json)) | **216** synthetic incidents (3 seeds: `128` dev / `40` val / **`48` held-out test**) | Multi-seed pipeline & Ablation A–E mechanics baseline | Deterministic `mock` LLM & `mock` embeddings (`$0.00`) — **not** Gemini quality |
+| **External sample fixture** ([`data/external/sample/`](data/external/sample/README.md)) | **2** format examples (`pool-exhaustion-incident/`, `redis-outage-incident/`) | CSV/JSON schema fixture for `lib/evaluation/external-dataset.ts` | Format test fixture only — **not** a real RCAEval/LogHub accuracy benchmark |
 
-Committed at [`data/evaluation-report.json`](data/evaluation-report.json),
-produced by `npm run evaluate` against the held-out **test** split (16 of
-56 incidents) using the default mock LLM/embedding providers — this is a
-baseline for the pipeline's mechanics, **not a claim about Gemini's
-diagnostic quality**. Re-running with a real `GEMINI_API_KEY` is expected
-to score meaningfully higher, because the mock matches candidate faults by
-crude keyword co-occurrence in evidence text and can't tell an anomalous
-metric value from a normal one — see the report's own `notes` field for the
-full explanation of that gap. (The prompt sent to a real model constrains
-`rootCause` to this dataset's closed set of fault slugs — see
-`lib/gemini/prompts.ts` — so a real model's output is directly comparable
-to this same exact-match metric rather than scoring zero on a natural-
-language mismatch.)
+### 1. Real Gemini API Benchmark (`n=16` Held-Out Test Split, `gemini-embedding-001`)
 
-| Metric | Value |
-| --- | --- |
-| Top-1 root-cause accuracy | 62.5% |
-| Top-1 tie rate | 0.0% |
-| Top-3 root-cause accuracy | 75.0% |
-| Evidence tag presence rate ("Evidence Recall@5") | 25.0% |
-| Unsupported-evidence rate | 0.0% |
-| P50 / P95 latency | ~1ms / ~2ms |
-| Avg. requests per investigation | 6.6 |
+Committed in [`data/evaluation-report.json`](data/evaluation-report.json) and detailed in [`EVALUATION.md`](EVALUATION.md) and [`FAILURE_ANALYSIS.md`](FAILURE_ANALYSIS.md). Free-tier API calls cost `$0` out of pocket; estimated per-investigation USD costs below apply standard paid-tier rates from [`lib/gemini/pricing.ts`](lib/gemini/pricing.ts) to measured `usageMetadata` tokens:
 
-**Top-1 tie rate** is the fraction of test cases where the top-ranked
-candidate's ranking score exactly tied another candidate's — read it
-alongside top-1 accuracy; a nonzero rate means part of the winning
-result was decided by the deterministic tiebreak
-(`lib/investigation/pipeline.ts`: model score, then root cause
-alphabetically) rather than by the ranking score itself. It's 0% in the
-current report — capping the evidence catalog at the most diagnostic
-signals (see below) removed the score collisions that used to produce
-ties in about a third of cases.
+| Model / Baseline | Top-1 Acc. | Top-3 Acc. | Tie Rate | Evidence Recall@5 | Cited Recall | Unsupported Rate | P50 / P95 Latency | 429/5xx Retries (Wait) | Failure Rate | Avg Tokens / Inv | Reported Est. Cost / Inv |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `gemini-2.5-flash` *(resolved: `gemini-3.5-flash-lite`)* | **100.0%** | **100.0%** | 0.0% | **100.0%** | **100.0%** | 0.0% | 8,121ms / 77,911ms | 9 (`162,995ms` / `163s`) | **0.0%** | 18,559 (`18,191` in / `368` out) | **$0.00295*** |
+| `gemini-3.1-flash-lite` *(primary ablation arm)* | 56.3% | 75.0% | 0.0% | 75.0% | 60.4% | 0.0% | 6,143ms / 59,668ms | 2 (`82,000ms` / `82s`) | 25.0% | 17,867 (`17,443` in / `425` out) | $0.00500 |
+| `heuristic-baseline` *(per-service errors/anomalies + topology)* | 25.0% | 87.5% | 37.5% | 62.5% | 45.8% | 0.0% | **0ms / 4ms** | 0 (`0s`) | **0.0%** | 0 | $0.00000 |
 
-Ablations (same held-out split, n=16 test cases):
+- **\*Resolved-backend pricing note**: In this evaluation run, requesting `gemini-2.5-flash` resolved to `gemini-3.5-flash-lite` in `modelVersion`. The report's `$0.00295`/investigation (`$0.04719` total) was computed under the `gemini-2.5-flash` pricing key (`$0.15/1M` input, `$0.60/1M` non-thinking output, `$3.50/1M` thinking output). Re-pricing the exact same average token counts (`18,191` input / `368` output) at the configured `gemini-3.5-flash-lite` rates in [`lib/gemini/pricing.ts`](lib/gemini/pricing.ts) (`$0.30/1M` input, `$2.50/1M` output incl. thinking) yields **`~$0.00638`/investigation** ([`lib/evaluation/insights.ts`](lib/evaluation/insights.ts)). Historical JSON report numbers are left unmodified.
+- **`gemini-3.1-flash-lite` pricing & failures**: Priced at `$0.25/1M` input and `$1.50/1M` output incl. thinking (`$0.00500`/investigation, `$0.07996` total). All 4 failures (`4/16 = 25.0%`) threw Zod `Invalid input: expected object, received array` on bare top-level arrays; across the 12 non-failed cases, Top-3 was `12/12` (`100.0%`), raw `modelScore` Top-1 was `12/12`, ranking Top-1 was `9/12` (`75.0%`), Evidence Recall was `100.0%`, and Cited Recall was `80.6%` ([`FAILURE_ANALYSIS.md`](FAILURE_ANALYSIS.md)). (`parseWrappedResponse` in [`lib/gemini/gemini-provider.ts`](lib/gemini/gemini-provider.ts) was subsequently added to normalize bare arrays before Zod validation.)
+- **Retrieval ablation highlight (Ablation D, `n=16`, `{ docType: "runbook" }`)**: Hybrid retrieval (vector + IDF-weighted compound keywords) reached **`100.0%` (`16/16`)** Top-1 runbook match rate vs. **`81.3%` (`13/16`)** for vector-only retrieval.
 
-- **Hybrid retrieval beats vector-only retrieval on runbook-match rate**:
-  the correct runbook was the top vector-only match in 1 of 16 cases vs.
-  4 of 16 with hybrid retrieval. Direction is consistent and the gap is
-  the largest of any ablation here, but at n=16 the raw counts are the
-  honest way to read it, not a precise percentage.
-- **Runbook retrieval substantially raises both top-1 and top-3
-  accuracy**: top-1 is 10 of 16 cases with retrieval enabled vs. 6 of 16
-  without; top-3 is 12 of 16 vs. 6 of 16. Treat this as directional at
-  this sample size, not a precise effect size.
-- Full breakdown, including the history and ranking-score-vs-model-score
-  ablations, is in `data/evaluation-report.json`.
+### 2. Multi-Seed Mock-Provider Mechanics Harness (`n=48` Held-Out Test Split of `216` Incidents)
 
-Evidence catalogs are capped at 40 log events and 40 metric events per
-investigation (highest-count/highest-magnitude first,
-`lib/investigation/evidence-catalog.ts`) rather than including every raw
-event — this dataset had up to 326 metric events for a single incident,
-mostly baseline traffic noise rather than diagnostic signal, and
-uncapped evidence gets re-serialized into every one of the 5 LLM prompts
-per investigation.
+Committed in [`data/evaluation-report-mock-216.json`](data/evaluation-report-mock-216.json) across 3 manifest seeds (`128` dev / `40` val / `48` test). Uses the deterministic `mock` provider and `mock` embeddings (`$0.00`) to test pipeline mechanics, not Gemini reasoning:
 
-## Security
+| Evaluator (`n=48` test) | Top-1 Acc. | Top-3 Acc. | Tie Rate | Evidence Recall@5 | Cited Recall | P50 / P95 Latency | Failure Rate | Est. Cost / Inv |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `mock` | 64.6% | 89.6% | 0.0% | 100.0% | 42.7% | 1ms / 2ms | 0.0% | $0.00000 |
+| `heuristic-baseline` | 27.1% | 81.3% | 33.3% | 59.4% | 45.8% | 0ms / 1ms | 0.0% | $0.00000 |
 
-- `GEMINI_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are read only in
-  server-side modules (`lib/gemini`, `lib/db`) and are never assigned to a
-  `NEXT_PUBLIC_*` variable.
-- `.env.local` is git-ignored; only `.env.example` (no real values) is
-  committed.
-- Every API route validates its input with Zod (`lib/security/validation.ts`)
-  before touching the repository.
-- `/api/incidents/:id/investigate` is rate-limited per client IP and
-  returns a distinct, friendly 429 both for our own limiter and for a real
-  upstream Gemini quota error — see
-  `app/api/incidents/[id]/investigate/route.ts`.
-- `/api/feedback` rejects bodies over 4KB and validates message length
-  before parsing.
+---
 
-## Testing and CI
+## Quickstart
 
-Vitest covers `lib/`, `app/api/`, `scripts/`, and `simulator/` (322 unit/integration tests, 67 files);
-external providers are always mocked or fetch-injected, so CI never
-calls a paid API or needs secrets (`.github/workflows/ci.yml`: lint →
-typecheck → test → build).
+### (a) Public Demo Mode (`DEMO_MODE=true`, Zero External Accounts)
 
-## Vercel + Supabase public demo
+Runs completely in memory with the 5 curated demo incidents, pre-computed ranked root causes/citations/observability rows, deterministic mock LLM/embeddings, and built-in non-admin demo login on `/login`:
 
-A safe public demo needs four things:
+```bash
+npm install
+DEMO_MODE=true npm run dev
+```
 
-1. **Supabase schema**: in the Supabase SQL Editor, run every migration in
-   `supabase/migrations/` in order — including `0004_observability.sql`
-   (the `investigation_metrics` table). If tables were added after the
-   project was created, also run `notify pgrst, 'reload schema';`.
-2. **Clean Supabase URLs**: set `SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_URL`
-   to the bare project URL (`https://<project-ref>.supabase.co`) with **no**
-   `/rest/v1/` suffix. The app strips a trailing `/rest/v1` itself, but the
-   clean value avoids confusion.
-3. **Demo data**: run `npm run seed:demo` locally against the Supabase
-   credentials. It loads service topology, 5 incidents with telemetry,
-   embedded runbooks, and one pre-computed investigation (ranked root
-   causes, evidence citations, recommendations) per incident. It uses the
-   deterministic mock providers and never calls Gemini. `npm run seed`
-   loads the full 56-incident dataset instead.
-4. **Vercel env vars**: set `DEMO_MODE=true`, `ALERT_WEBHOOK_SECRET` (any
-   random string; send it as `Authorization: Bearer <secret>` or
-   `x-webhook-secret` to `/api/webhooks/alert`), and the Supabase + Gemini
-   variables. Optional: `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`
-   for shared rate limits, `RATE_LIMIT_MAX_REQUESTS` and
-   `RATE_LIMIT_WINDOW_MS` to tune them. Without Upstash, rate limiting is an
-   in-memory token bucket that is best-effort per serverless instance.
-   `POST /api/incidents/:id/investigate`, its `/stream` variant, and
-   `POST /api/webhooks/alert` export `maxDuration = 60` for Vercel
-   functions.
+Or try the hosted demo at https://incident-investigator-ai-mu.vercel.app. (Omitting `DEMO_MODE=true` loads the full 56-incident in-memory catalog on local startup instead.)
 
-In demo mode, the 5 incidents are pre-seeded, the UI shows a small "Demo"
-badge, and live Gemini quota errors fall back to the deterministic mock
-provider so investigations keep working when quota is capped. With
-`DEMO_MODE=true` and no Supabase configured, the in-memory repository
-seeds the same 5-incident demo dataset on startup.
+### (b) Local Dev + Supabase (`Postgres` + `pgvector` + Auth)
 
-## Deploying for real
+1. Copy [`.env.example`](.env.example) to `.env` (git-ignored) and set your Supabase credentials:
+   - Set `SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_URL` to the **bare project origin** (`https://<project-ref>.supabase.co`, **without** `/rest/v1/` — [`lib/config/supabase-url.ts`](lib/config/supabase-url.ts) also normalizes trailing `/rest/v1`, but keep env vars clean).
+   - Set `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Setting a real database (`SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`) without real Supabase Auth causes [`validateAuthDbConfig`](lib/config/validate-env.ts) to refuse startup rather than leaving mock auth cookies in front of persistent data.
+2. Apply migrations in order in the Supabase SQL Editor:
+   - [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) (enables `vector` extension, core tables, HNSW index, RLS lockdown)
+   - [`supabase/migrations/0002_feedback.sql`](supabase/migrations/0002_feedback.sql)
+   - [`supabase/migrations/0003_auth.sql`](supabase/migrations/0003_auth.sql) (`incidents.owner_id` FK to `auth.users`)
+   - [`supabase/migrations/0004_observability.sql`](supabase/migrations/0004_observability.sql) (`investigation_metrics`)
+   - [`supabase/migrations/0005_evidence_detail.sql`](supabase/migrations/0005_evidence_detail.sql) (`evidence.summary`, `evidence.similarity`, and `notify pgrst, 'reload schema';`)
+3. Seed the database and start the app:
 
-1. Create a [Supabase](https://supabase.com) project, run the SQL in
-   `supabase/migrations/` (in order) against it, and set `SUPABASE_URL` +
-   `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_SUPABASE_URL` +
-   `NEXT_PUBLIC_SUPABASE_ANON_KEY` — all four are read server-side only (see the
-   footnote in the Environment variables table above).
-2. Get a [Gemini API key](https://ai.google.dev/) and set `GEMINI_API_KEY`
-   (optionally `GEMINI_MODEL` / `GEMINI_EMBED_MODEL` to pin specific
-   models).
-3. Optionally create an [Upstash Redis](https://upstash.com) database and
-   set `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` for
-   cross-instance rate limiting.
-4. `npm run seed` against those credentials to load the dataset and
-   runbooks into Supabase.
-5. Deploy to [Vercel](https://vercel.com) (Hobby plan is enough). No
-   `vercel.json` is needed — Vercel auto-detects Next.js and runs `npm run
-   build`. Set all environment variables from `.env.example` as project env
-   vars in the Vercel dashboard — all of them, including the
-   `NEXT_PUBLIC_SUPABASE_*` pair, are server-only in this app.
-6. Re-run `npm run evaluate` with `GEMINI_API_KEY` set to produce a report
-   against the real model.
+```bash
+npm install
+npm run seed:demo   # Loads 5 demo incidents, topology, mock-embedded runbooks, runs & metrics (never calls Gemini)
+# or: npm run seed  # Loads all 56 incidents + runbooks
+npm run dev
+```
 
-None of this was performed automatically — provisioning real cloud
-accounts is outside what an unattended build session can or should do
-without you present to authorize it.
+4. Optional configuration:
+   - **Real Gemini calls**: set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`, default `gemini-3.6-flash`, and `GEMINI_EMBED_MODEL`, default `gemini-embedding-001`).
+   - **One-click demo login button with real Supabase Auth**: set `DEMO_MODE=true` along with `DEMO_USER_EMAIL` and `DEMO_USER_PASSWORD` for a regular (non-admin) user in your Supabase project ([`lib/auth/demo-login.ts`](lib/auth/demo-login.ts)).
+   - **Webhooks & shared rate limits**: set `ALERT_WEBHOOK_SECRET`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RATE_LIMIT_MAX_REQUESTS`, and `RATE_LIMIT_WINDOW_MS`.
 
-**Important caveat if you deploy to Vercel without Supabase configured:**
-Vercel's serverless functions are stateless and ephemeral across
-invocations — separate function instances (and even separate warm
-invocations of what looks like "the same" function) are not guaranteed to
-share memory. `lib/db/index.ts`'s in-memory-repository auto-seed trick
-(see "Runs with zero external accounts" above) works reliably for a
-single long-lived process like `next dev` or `next start` on your own
-machine, but on Vercel, different invocations can each cold-start their
-own module instance, re-seed independently, and not see each other's
-writes — so a new incident or a piece of feedback submitted in one
-request may not be visible on the next. **Mock/in-memory mode should be
-treated as a local-dev and CI mode only.** For a Vercel deployment to
-behave consistently for real users, configure `SUPABASE_URL` +
-`SUPABASE_SERVICE_ROLE_KEY` so state lives in Postgres instead of
-process memory.
+### (c) Fault Injection & Telemetry CLI
 
-## What's not built (by design, per the plan's scope)
+Exercise the simulated 6-service microservice stack (`docker-compose.yml`: `gateway`, `checkout-service`, `payment-service`, `inventory-service`, `postgres`, `redis`) and investigate exported OTLP/Prometheus/Loki telemetry from the CLI:
 
-Kubernetes, multi-cloud deployment, OAuth/OIDC, password reset flows,
-Slack/PagerDuty integration, model fine-tuning, voice features, a second
-vector database, and large multi-agent workflows are explicitly out of scope
-for v1 — see plan section 4. (Basic email+password authentication via
-Supabase Auth is now built.)
+```bash
+# 1. Start the local simulator stack (Docker required)
+docker compose up -d
+
+# 2. Inject a fault and write normalized telemetry to data/fault-telemetry/<incidentId>.json
+#    Presets: http_500_burst | latency_spike | db_connection_exhaustion
+npm run fault:inject -- --fault http_500_burst
+
+# 3. Run the investigation pipeline against the exported file (uses Gemini if GEMINI_API_KEY is set, else mock)
+npm run investigate:telemetry -- data/fault-telemetry/<incidentId>.json
+```
+
+---
+
+## Limitations & Trade-offs
+
+- **Simulated `db_connection_exhaustion` fault**: `db_exhaustion` in [`simulator/services/fault-server.ts`](simulator/services/fault-server.ts) simulates pool-exhaustion latency, 500s, and metric values in HTTP handlers without saturating real Postgres connections.
+- **Best-effort per-instance rate limiting & circuit breaker without Upstash**: Without `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`, [`lib/security/rate-limit.ts`](lib/security/rate-limit.ts) falls back to an in-memory token bucket (`20` requests per `60s` per serverless instance); when configured, the Upstash limiter intentionally fails open on malformed pipeline responses. Likewise, `DEMO_MODE=true`'s `120s` Gemini fallback cooldown in [`lib/gemini/index.ts`](lib/gemini/index.ts) is per serverless instance memory rather than globally shared.
+- **Mock vs. live embedding alignment in `seed:demo` and in-Node vector scan**: [`scripts/seed-demo.ts`](scripts/seed-demo.ts) (`seedDemoDataset` in [`lib/db/demo-seed.ts`](lib/db/demo-seed.ts)) always seeds deterministic mock `vector(768)` embeddings so seeding never consumes Gemini quota. When `GEMINI_API_KEY` is enabled at query time in `DEMO_MODE=true`, live query embeddings are not in the same vector space as mock-seeded vectors; [`lib/retrieval/similar-incidents.ts`](lib/retrieval/similar-incidents.ts) and [`app/incidents/[id]/page.tsx`](app/incidents/%5Bid%5D/page.tsx) surface a `mock embeddings` tag whenever mock vectors are involved. Separately, [`lib/retrieval/document-retrieval.ts`](lib/retrieval/document-retrieval.ts) computes cosine similarity in Node over `listDocuments()` rather than querying pgvector's HNSW index (`<=>`) in SQL (fine for 11 runbooks, won't scale to large corpora).
+- **No password-reset backend or external sinks**: Email/password auth is implemented via Supabase Auth (`app/login/page.tsx`, `app/signup/page.tsx`), while password-reset flows, OAuth/OIDC, log drains, and PagerDuty/Slack integrations are intentionally omitted.
+- **CI-validated (not locally run-tested) `docker-compose.yml` & serverless memory caveat**: [`.github/workflows/docker-check.yml`](.github/workflows/docker-check.yml) validates `docker compose config --quiet` and runs [`supabase/local-init/0000_local_auth.sql`](supabase/local-init/0000_local_auth.sql) + `0001`–`0005` against `pgvector/pgvector:pg16` with `ON_ERROR_STOP=1` in GitHub Actions (`docker-compose.yml` mounts `0000_local_auth.sql` and `0001`–`0005` into `/docker-entrypoint-initdb.d/`, and Docker was not run locally). Deploying to serverless without Supabase leaves writes ephemeral per cold start ([`lib/db/index.ts`](lib/db/index.ts)).
+- **Small held-out evaluation sample (`n=16`) & benchmark caveats**: On `n=16` (`2` test incidents per fault type), a single incident flip moves Top-1 by `6.25pp`. Free-tier rate-limit retries inflated P95 latency (`59.7s–77.9s` vs. Vercel's `60s` `maxDuration`), and pointwise `METRIC-*` serialization caps non-retrieval `evidenceRecallAt5` at `62.5%` because trend tags (`memory_climb`, `error_rate_step_change`) only match inside `DOC-*` runbooks ([`FAILURE_ANALYSIS.md`](FAILURE_ANALYSIS.md)).
+
+---
+
+## Verification Commands
+
+```bash
+npm run typecheck
+npm run lint
+npm test          # 99 files / 549 tests (Vitest, mocked external providers)
+npm run build
+```
