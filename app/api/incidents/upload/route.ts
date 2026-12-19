@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getRepository } from "@/lib/db/index";
 import { getAuthProviderForRequest } from "@/lib/auth/request-context";
-import { consumeRateLimit, getRateLimiter } from "@/lib/security/rate-limit";
+import { consumeRateLimit, getRateLimiter, rateLimitResponseHeaders } from "@/lib/security/rate-limit";
 import {
   uploadTitleSchema,
   uploadSeveritySchema,
@@ -14,6 +14,8 @@ import {
 import { withRequestLog } from "@/lib/observability/request-log";
 import { toIncidentTelemetry } from "@/lib/telemetry/to-incident";
 import type { LogEvent, MetricEvent } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 // Two files plus multipart form overhead; best-effort only since Content-Length can be omitted or spoofed.
@@ -51,7 +53,10 @@ export const POST = withRequestLog("incidents.upload", async (request: Request) 
 
   const rateLimitResult = await consumeRateLimit(getRateLimiter(), `upload:${user.id}`);
   if (!rateLimitResult.allowed) {
-    return NextResponse.json({ error: "Rate limit exceeded. Try again shortly." }, { status: 429 });
+    return NextResponse.json(
+      { error: "Rate limit exceeded. Try again shortly." },
+      { status: 429, headers: rateLimitResponseHeaders(rateLimitResult) },
+    );
   }
 
   const contentLength = Number(request.headers.get("content-length") ?? "0");

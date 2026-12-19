@@ -2,6 +2,8 @@ import type { Repository } from "@/lib/db/repository";
 import { createMemoryRepository } from "@/lib/db/memory-repository";
 import { createSupabaseRepository } from "@/lib/db/supabase-repository";
 import { seedDataset } from "@/lib/db/auto-seed";
+import { seedDemoDataset } from "@/lib/db/demo-seed";
+import { isDemoMode } from "@/lib/config/demo-mode";
 
 /**
  * The in-memory repository is process-local, and Next.js gives Server
@@ -30,8 +32,8 @@ const globalForRepository = globalThis as typeof globalThis & { __incidentInvest
  * deterministic dataset without changing getRepository()'s synchronous
  * signature.
  */
-function withAutoSeed(repository: Repository): Repository {
-  const seedPromise = seedDataset(repository).catch((error: unknown) => {
+function withAutoSeed(repository: Repository, seed: () => Promise<unknown>): Repository {
+  const seedPromise = seed().catch((error: unknown) => {
     console.error("Auto-seed of the in-memory repository failed:", error);
   });
 
@@ -64,7 +66,11 @@ export function getRepository(): Repository {
   // Tests want a clean, explicitly-seeded repository per test -- Vitest
   // always sets process.env.VITEST, so auto-seed only applies to a real
   // running app.
-  globalForRepository.__incidentInvestigatorRepository = process.env.VITEST === "true" ? memory : withAutoSeed(memory);
+  // In demo mode the in-memory fallback only seeds the 5-incident demo
+  // dataset (with pre-seeded investigations and metrics) instead of all 56.
+  const autoSeed = isDemoMode() ? () => seedDemoDataset(memory) : () => seedDataset(memory);
+  globalForRepository.__incidentInvestigatorRepository =
+    process.env.VITEST === "true" ? memory : withAutoSeed(memory, autoSeed);
   return globalForRepository.__incidentInvestigatorRepository;
 }
 

@@ -273,6 +273,41 @@ external providers are always mocked or fetch-injected, so CI never
 calls a paid API or needs secrets (`.github/workflows/ci.yml`: lint →
 typecheck → test → build).
 
+## Vercel + Supabase public demo
+
+A safe public demo needs four things:
+
+1. **Supabase schema**: in the Supabase SQL Editor, run every migration in
+   `supabase/migrations/` in order — including `0004_observability.sql`
+   (the `investigation_metrics` table). If tables were added after the
+   project was created, also run `notify pgrst, 'reload schema';`.
+2. **Clean Supabase URLs**: set `SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_URL`
+   to the bare project URL (`https://<project-ref>.supabase.co`) with **no**
+   `/rest/v1/` suffix. The app strips a trailing `/rest/v1` itself, but the
+   clean value avoids confusion.
+3. **Demo data**: run `npm run seed:demo` locally against the Supabase
+   credentials. It loads service topology, 5 incidents with telemetry,
+   embedded runbooks, and one pre-computed investigation (ranked root
+   causes, evidence citations, recommendations) per incident. It uses the
+   deterministic mock providers and never calls Gemini. `npm run seed`
+   loads the full 56-incident dataset instead.
+4. **Vercel env vars**: set `DEMO_MODE=true`, `ALERT_WEBHOOK_SECRET` (any
+   random string; send it as `Authorization: Bearer <secret>` or
+   `x-webhook-secret` to `/api/webhooks/alert`), and the Supabase + Gemini
+   variables. Optional: `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`
+   for shared rate limits, `RATE_LIMIT_MAX_REQUESTS` and
+   `RATE_LIMIT_WINDOW_MS` to tune them. Without Upstash, rate limiting is an
+   in-memory token bucket that is best-effort per serverless instance.
+   `POST /api/incidents/:id/investigate`, its `/stream` variant, and
+   `POST /api/webhooks/alert` export `maxDuration = 60` for Vercel
+   functions.
+
+In demo mode, the 5 incidents are pre-seeded, the UI shows a small "Demo"
+badge, and live Gemini quota errors fall back to the deterministic mock
+provider so investigations keep working when quota is capped. With
+`DEMO_MODE=true` and no Supabase configured, the in-memory repository
+seeds the same 5-incident demo dataset on startup.
+
 ## Deploying for real
 
 1. Create a [Supabase](https://supabase.com) project, run the SQL in

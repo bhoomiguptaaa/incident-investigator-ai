@@ -4,6 +4,9 @@ import { getEmbeddingProvider, getLLMProvider } from "@/lib/gemini/index";
 import { runInvestigation } from "@/lib/investigation/pipeline";
 import { buildHistoricalSummary } from "@/lib/investigation/historical-summary";
 import { alertWebhookPayloadSchema } from "@/lib/security/validation";
+import { consumeRateLimit, getRateLimiter, rateLimitResponseHeaders } from "@/lib/security/rate-limit";
+import { verifyAlertWebhookSecret } from "@/lib/security/webhook-auth";
+import { isUpstreamQuotaError } from "@/lib/investigation/quota";
 import {
   buildFailureMetric,
   buildSuccessMetric,
@@ -11,6 +14,11 @@ import {
 } from "@/lib/observability/investigation-metrics";
 import { withRequestLog } from "@/lib/observability/request-log";
 import type { Incident, LogEvent, LogLevel } from "@/lib/types";
+
+// Reads and writes the live database; never statically prerender it.
+export const dynamic = "force-dynamic";
+// Allow the webhook-triggered investigation to finish on Vercel serverless.
+export const maxDuration = 60;
 
 const MAX_BODY_BYTES = 64_000;
 
@@ -22,6 +30,20 @@ function logLevelForSeverity(severity: Incident["severity"]): LogLevel {
 
 export const POST = withRequestLog("webhooks.alert", async (request: Request) => {
   const startedAt = Date.now();
+
+  if (!verifyAlertWebhookSecret(request.headers)) {
+    return NextResponse.json({ error: "Invalid webhook secret" }, { status: 401 });
+  }
+
+  const clientKey = request.headers.get("x-forwarded-for") ?? "unknown";
+  const rateLimitResult = await consumeRateLimit(getRateLimiter(), `webhook:${clientKey}`);
+  if (!rateLimitResult.allowed) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded. Try again shortly." },
+      { status: 429, headers: rateLimitResponseHeaders(rateLimitResult) },
+    );
+  }
+
   const rawBody = await request.text();
   if (rawBody.length > MAX_BODY_BYTES) {
     return NextResponse.json({ error: "Request body too large" }, { status: 413 });
@@ -141,7 +163,7 @@ export const POST = withRequestLog("webhooks.alert", async (request: Request) =>
         error: message,
       }),
     );
-    if (/\b429\b/.test(message)) {
+    if (isUpstreamQuotaError(message)) {
       return NextResponse.json(
         { error: "The AI provider is temporarily rate-limited or out of quota. Please try again in a minute." },
         { status: 429 },

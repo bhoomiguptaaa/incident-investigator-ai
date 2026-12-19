@@ -1,6 +1,21 @@
 export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
+  /** Seconds until the next request should be allowed (0 when allowed). */
+  retryAfterSeconds?: number;
+}
+
+export const DEFAULT_RATE_LIMIT_MAX_REQUESTS = 20;
+export const DEFAULT_RATE_LIMIT_WINDOW_MS = 60_000;
+
+function positiveInteger(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
+}
+
+/** Header helper for HTTP 429 responses. */
+export function rateLimitResponseHeaders(result: RateLimitResult): Record<string, string> {
+  return { "Retry-After": String(Math.max(1, Math.ceil(result.retryAfterSeconds ?? 60))) };
 }
 
 export interface RateLimiter {
@@ -10,6 +25,8 @@ export interface RateLimiter {
 export interface InMemoryRateLimiterOptions {
   capacity: number;
   refillPerSecond: number;
+  /** Fallback Retry-After (seconds) when refillPerSecond is 0. Default: 60. */
+  windowSeconds?: number;
   now?: () => number;
   /** Bounds memory against a flood of distinct keys. Default: 10,000 buckets. */
   maxBuckets?: number;
@@ -30,6 +47,7 @@ function evictOldestIfOverCapacity<K, V>(map: Map<K, V>, maxSize: number): void 
 export function createInMemoryRateLimiter({
   capacity,
   refillPerSecond,
+  windowSeconds = 60,
   now = Date.now,
   maxBuckets = 10_000,
 }: InMemoryRateLimiterOptions): RateLimiter {
@@ -49,7 +67,13 @@ export function createInMemoryRateLimiter({
       buckets.set(key, { tokens, lastRefillMs: currentMs });
       evictOldestIfOverCapacity(buckets, maxBuckets);
 
-      return { allowed, remaining: Math.floor(tokens) };
+      const retryAfterSeconds = allowed
+        ? 0
+        : refillPerSecond > 0
+          ? Math.max(1, Math.ceil((1 - refreshed) / refillPerSecond))
+          : windowSeconds;
+
+      return { allowed, remaining: Math.floor(tokens), retryAfterSeconds };
     },
   };
 }
@@ -94,8 +118,13 @@ export function createUpstashRateLimiter({
       // for a demo app (an outage/format-change fails open rather than
       // taking the whole app down), but worth being explicit about.
       const count = body[0]?.result ?? 0;
+      const allowed = count <= limit;
 
-      return { allowed: count <= limit, remaining: Math.max(0, limit - count) };
+      return {
+        allowed,
+        remaining: Math.max(0, limit - count),
+        retryAfterSeconds: allowed ? 0 : windowSeconds,
+      };
     },
   };
 }
@@ -118,10 +147,21 @@ export function getRateLimiter(): RateLimiter {
 
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const maxRequests = positiveInteger(process.env.RATE_LIMIT_MAX_REQUESTS, DEFAULT_RATE_LIMIT_MAX_REQUESTS);
+  const windowMs = positiveInteger(process.env.RATE_LIMIT_WINDOW_MS, DEFAULT_RATE_LIMIT_WINDOW_MS);
+  const windowSeconds = Math.max(1, Math.ceil(windowMs / 1000));
 
+  // Note: without Upstash Redis configured, this is an in-memory token
+  // bucket -- best-effort only. On Vercel each serverless instance keeps its
+  // own buckets, so the effective limit is per instance, not global. Set
+  // UPSTASH_REDIS_REST_URL/TOKEN for shared limits across instances.
   cached = url && token
-    ? createUpstashRateLimiter({ url, token, limit: 20, windowSeconds: 60 })
-    : createInMemoryRateLimiter({ capacity: 20, refillPerSecond: 20 / 60 });
+    ? createUpstashRateLimiter({ url, token, limit: maxRequests, windowSeconds })
+    : createInMemoryRateLimiter({
+        capacity: maxRequests,
+        refillPerSecond: maxRequests / (windowMs / 1000),
+        windowSeconds,
+      });
   return cached;
 }
 
