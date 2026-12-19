@@ -3,15 +3,19 @@ import {
   describeReportProvider,
   getAblationCaptions,
   getDatasetScopeNote,
+  getEvaluationTakeaway,
   getFailureRateContext,
   getLatencyContext,
+  getModelComparisonRows,
   getModelHeadline,
   getModelSelectionNote,
+  getModelTradeoff,
 } from "@/lib/evaluation/insights";
 import { formatUtcDateTime } from "@/lib/format/date";
 import { StatCard } from "@/components/StatCard";
 import { PairedBarChart } from "@/components/PairedBarChart";
 import { AccuracyBarChart } from "@/components/AccuracyBarChart";
+import { ModelCostLatencyChart } from "@/components/ModelCostLatencyChart";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +85,10 @@ export default function EvaluationPage() {
   const provider = describeReportProvider(report);
   const headline = getModelHeadline(report);
   const captions = getAblationCaptions(report);
+  const comparisonRows = getModelComparisonRows(report);
+  const tradeoff = getModelTradeoff(report);
+  const top1Series = comparisonRows.map((row) => row.top1Accuracy);
+  const evidenceSeries = comparisonRows.map((row) => row.evidenceRecallAt5);
 
   const topKData = [
     { metric: "Top-1 accuracy", value: primary.top1Accuracy },
@@ -127,15 +135,26 @@ export default function EvaluationPage() {
             label="Top-1 accuracy"
             value={pct(primary.top1Accuracy)}
             hint={`n=${primary.caseCount} test cases · ${report.model}`}
+            sparkline={top1Series}
+            sparklineLabel="Top-1 accuracy across benchmarks (heuristic, flash, flash-lite)"
+            baseline={`Benchmarks: ${comparisonRows.map((row) => `${row.label} ${pct(row.top1Accuracy)}`).join(" · ")}`}
           />
-          <StatCard label="Top-3 accuracy" value={pct(primary.top3Accuracy)} />
-          <StatCard label="Evidence recall@5" value={pct(primary.evidenceRecallAt5)} />
+          <StatCard label="Top-3 accuracy" value={pct(primary.top3Accuracy)} baseline={`${report.model} primary ablation arm`} />
+          <StatCard
+            label="Evidence recall@5"
+            value={pct(primary.evidenceRecallAt5)}
+            sparkline={evidenceSeries}
+            sparklineLabel="Evidence recall@5 across benchmarks"
+          />
           <StatCard label="Unsupported evidence rate" value={pct(primary.unsupportedEvidenceRate)} />
           <StatCard label="Latency P50" value={ms(primary.latencyP50Ms)} />
           <StatCard label="Latency P95" value={ms(primary.latencyP95Ms)} />
           <StatCard label="Requests / investigation" value={primary.averageRequestsPerInvestigation.toFixed(1)} />
           <StatCard label="Failure rate" value={pct(primary.failureRate)} hint={`${Math.round(primary.failureRate * primary.caseCount)} failed of ${primary.caseCount}`} />
         </div>
+        <p className="mt-4 rounded-lg border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-100">
+          {getEvaluationTakeaway(report)}
+        </p>
       </section>
 
       <section className="grid gap-4 sm:grid-cols-2">
@@ -154,11 +173,24 @@ export default function EvaluationPage() {
         <AccuracyBarChart data={topKData} />
       </section>
 
+      {comparisonRows.length > 0 ? (
+        <section className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
+          <h2 className="text-sm font-semibold text-slate-200">Latency &amp; cost comparison</h2>
+          <p className="mt-1 text-xs text-slate-400">
+            P50 latency (left axis, ms) and estimated cost per investigation (right axis, USD) from the committed report.
+          </p>
+          <div className="mt-3">
+            <ModelCostLatencyChart data={comparisonRows} />
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-slate-400">{tradeoff.note}</p>
+        </section>
+      ) : null}
+
       {report.benchmarks && report.benchmarks.length > 0 ? (
         <section className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
           <h2 className="text-sm font-semibold text-slate-200">Model &amp; heuristic baseline comparison</h2>
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-300">
+            <table className="w-full min-w-[760px] text-left text-xs text-slate-300">
               <thead className="border-b border-slate-800 text-slate-400">
                 <tr>
                   <th className="py-2 pr-4">Evaluator</th>
