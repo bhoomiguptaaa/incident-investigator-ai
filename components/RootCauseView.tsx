@@ -14,12 +14,9 @@ import {
   isGroundTruthMatch,
   isNearTie,
 } from "@/lib/investigation/rca-view";
+import type { TimelineEvidenceHighlight } from "@/lib/investigation/timeline-explorer";
 
-export interface ExpandedEvidenceState {
-  predictionId: string | null;
-  /** Catalog keys `${sourceType}:${sourceId}` for the expanded candidate. */
-  evidenceKeys: string[];
-}
+export type ExpandedEvidenceState = TimelineEvidenceHighlight;
 
 interface RootCauseViewProps {
   predictions: Prediction[];
@@ -160,11 +157,25 @@ export function RootCauseView({
   useEffect(() => {
     if (!onExpandedEvidenceChange) return;
     const items = effectiveExpandedId ? evidenceByPrediction.get(effectiveExpandedId) ?? [] : [];
+    const evidenceItems = items.map((item) => {
+      const key = catalogKey(item.sourceType, item.sourceId);
+      const catalogItem = catalogByKey.get(key);
+      const summary = catalogItem?.summary ?? item.summary;
+      const similarity = catalogItem?.similarity ?? item.similarity;
+      return {
+        key,
+        sourceType: item.sourceType,
+        sourceId: item.sourceId,
+        ...(summary ? { summary } : {}),
+        ...(typeof similarity === "number" ? { similarity } : {}),
+      };
+    });
     onExpandedEvidenceChange({
       predictionId: effectiveExpandedId,
-      evidenceKeys: items.map((item) => catalogKey(item.sourceType, item.sourceId)),
+      evidenceKeys: evidenceItems.map((item) => item.key),
+      items: evidenceItems,
     });
-  }, [effectiveExpandedId, evidenceByPrediction, onExpandedEvidenceChange]);
+  }, [effectiveExpandedId, evidenceByPrediction, catalogByKey, onExpandedEvidenceChange]);
 
   const verdict = evaluateVerdict(sortedPredictions, groundTruth);
   const nearTie = isNearTie(sortedPredictions);

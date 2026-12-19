@@ -119,19 +119,24 @@ describe("RootCauseView", () => {
     expect(screen.getByText("Metric anomalies")).toBeTruthy();
     expect(screen.getByText("Runbook citations")).toBeTruthy();
     expect(screen.getByText("Similar incidents")).toBeTruthy();
-    expect(onExpanded).toHaveBeenLastCalledWith({
-      predictionId: "P1",
-      evidenceKeys: ["log_event:L1", "metric_event:M1", "document:DOC-1", "incident:INC-9"],
-    });
+    expect(onExpanded).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        predictionId: "P1",
+        evidenceKeys: ["log_event:L1", "metric_event:M1", "document:DOC-1", "incident:INC-9"],
+      }),
+    );
+    expect(onExpanded.mock.calls.at(-1)?.[0].items).toHaveLength(4);
 
     await user.click(screen.getByRole("button", { name: /db_connection_pool_exhaustion/i }));
     expect(
       screen.getByRole("button", { name: /db_connection_pool_exhaustion/i }).getAttribute("aria-expanded"),
     ).toBe("true");
-    expect(onExpanded).toHaveBeenLastCalledWith({
-      predictionId: "P2",
-      evidenceKeys: ["log_event:L2"],
-    });
+    expect(onExpanded).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        predictionId: "P2",
+        evidenceKeys: ["log_event:L2"],
+      }),
+    );
     expect(screen.getByText("pool healthy")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: /db_connection_pool_exhaustion/i }));
