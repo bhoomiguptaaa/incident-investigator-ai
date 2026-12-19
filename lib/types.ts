@@ -106,3 +106,19 @@ export interface Feedback {
   rating: number | null;
   createdAt: string;
 }
+
+export interface InvestigationMetric {
+  id: string;
+  incidentId: string;
+  model: string;
+  resolvedModelVersion: string | null;
+  latencyMs: number;
+  promptTokens: number;
+  completionTokens: number;
+  thinkingTokens: number;
+  totalTokens: number;
+  estimatedCostUsd: number;
+  status: "succeeded" | "failed";
+  error: string | null;
+  createdAt: string;
+}

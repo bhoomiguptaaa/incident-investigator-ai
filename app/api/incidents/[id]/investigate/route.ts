@@ -6,14 +6,21 @@ import { FAULT_SLUGS } from "@/simulator/fault-injection/index";
 import { consumeRateLimit, getRateLimiter } from "@/lib/security/rate-limit";
 import { incidentIdSchema } from "@/lib/security/validation";
 import { runInvestigation } from "@/lib/investigation/pipeline";
+import { persistInvestigationResult } from "@/lib/investigation/persist-result";
 import { buildHistoricalSummary } from "@/lib/investigation/historical-summary";
+import {
+  buildFailureMetric,
+  buildSuccessMetric,
+  saveInvestigationMetricSafely,
+} from "@/lib/observability/investigation-metrics";
 import { withRequestLog } from "@/lib/observability/request-log";
 
-function isUpstreamQuotaError(message: string): boolean {
+export function isUpstreamQuotaError(message: string): boolean {
   return /\b429\b/.test(message);
 }
 
 export const POST = withRequestLog("incidents.investigate", async (request: Request, context: { params: Promise<{ id: string }> }) => {
+  const startedAt = Date.now();
   const { id } = await context.params;
   const parsedId = incidentIdSchema.safeParse(id);
   if (!parsedId.success) {
@@ -48,6 +55,7 @@ export const POST = withRequestLog("incidents.investigate", async (request: Requ
     .map((other) => ({ incident: other, summary: buildHistoricalSummary(other) }));
 
   const llmProvider = getLLMProvider();
+  const modelName = llmProvider.model ?? llmProvider.name;
 
   try {
     const result = await runInvestigation({
@@ -66,18 +74,13 @@ export const POST = withRequestLog("incidents.investigate", async (request: Requ
       validRootCauses: incident.ownerId === null ? [...FAULT_SLUGS] : undefined,
     });
 
-    await repository.saveAnalysisRun(result.analysisRun);
-    await repository.savePredictions(result.predictions);
-    await Promise.all([repository.saveEvidence(result.evidence), repository.saveRecommendations(result.recommendations)]);
+    const responseBody = await persistInvestigationResult(repository, result);
+    await saveInvestigationMetricSafely(
+      repository,
+      buildSuccessMetric({ incidentId: incident.id, modelName, result }),
+    );
 
-    return NextResponse.json({
-      analysisRun: result.analysisRun,
-      predictions: result.predictions,
-      evidence: result.evidence,
-      recommendations: result.recommendations,
-      evidenceCatalog: result.evidenceCatalog,
-      finalRootCause: result.predictions[0]?.rootCause ?? "unknown",
-    });
+    return NextResponse.json(responseBody);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Investigation failed";
     // Full detail (which can include internal error text we don't want a
@@ -93,6 +96,15 @@ export const POST = withRequestLog("incidents.investigate", async (request: Requ
       status: "failed",
       createdAt: new Date().toISOString(),
     });
+    await saveInvestigationMetricSafely(
+      repository,
+      buildFailureMetric({
+        incidentId: incident.id,
+        modelName,
+        latencyMs: Date.now() - startedAt,
+        error: message,
+      }),
+    );
     if (isUpstreamQuotaError(message)) {
       return NextResponse.json(
         { error: "The AI provider is temporarily rate-limited or out of quota. Please try again in a minute." },
