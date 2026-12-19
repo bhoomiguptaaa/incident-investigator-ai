@@ -6,6 +6,12 @@ import { SEVERITIES } from "@/lib/types";
 import { IncidentTable } from "@/components/IncidentTable";
 import { StatCard } from "@/components/StatCard";
 import { SeverityChart } from "@/components/SeverityChart";
+import {
+  describeReportProvider,
+  getDatasetScopeNote,
+  getModelHeadline,
+  getModelSelectionNote,
+} from "@/lib/evaluation/insights";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +24,8 @@ export default async function HomePage() {
   const user = await getCurrentUser();
   const incidents = await repository.listIncidents(user?.id ?? null);
   const report = readEvaluationReport();
+  const headline = report ? getModelHeadline(report) : null;
+  const provider = report ? describeReportProvider(report) : null;
 
   const severityCounts = SEVERITIES.map((severity) => ({
     severity,
@@ -40,16 +48,25 @@ export default async function HomePage() {
       </div>
 
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <StatCard label="Total incidents" value={String(incidents.length)} />
+        <StatCard
+          label="Total incidents"
+          value={String(incidents.length)}
+          hint="5 demo incidents; 56 synthetic incidents used for evaluation"
+        />
         <StatCard label="Open / investigating" value={String(openCount)} />
         <StatCard
           label="Top-1 accuracy"
-          value={report ? formatPercent(report.primary.top1Accuracy) : "—"}
-          hint={report ? `n=${report.primary.caseCount} held-out cases` : "No evaluation report yet"}
+          value={headline ? formatPercent(headline.topSummary.top1Accuracy) : "—"}
+          hint={
+            headline
+              ? `${headline.topModel} · n=${headline.topSummary.caseCount} held-out cases`
+              : "No evaluation report yet"
+          }
         />
         <StatCard
           label="Evidence recall@5"
-          value={report ? formatPercent(report.primary.evidenceRecallAt5) : "—"}
+          value={headline ? formatPercent(headline.topSummary.evidenceRecallAt5) : "—"}
+          hint={headline ? headline.topModel : undefined}
         />
       </section>
 
@@ -66,27 +83,29 @@ export default async function HomePage() {
               Full report →
             </Link>
           </div>
-          {report ? (
+          {report && headline ? (
             <dl className="mt-3 space-y-3 text-sm">
               <div className="flex items-center justify-between">
-                <dt className="text-slate-400">Top-1 accuracy</dt>
-                <dd className="font-medium text-slate-100">{formatPercent(report.primary.top1Accuracy)}</dd>
+                <dt className="text-slate-400">Top-1 accuracy ({headline.topModel})</dt>
+                <dd className="font-medium text-slate-100">{formatPercent(headline.topSummary.top1Accuracy)}</dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-slate-400">Top-3 accuracy</dt>
-                <dd className="font-medium text-slate-100">{formatPercent(report.primary.top3Accuracy)}</dd>
+                <dt className="text-slate-400">Top-3 accuracy ({headline.topModel})</dt>
+                <dd className="font-medium text-slate-100">{formatPercent(headline.topSummary.top3Accuracy)}</dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-slate-400">Evidence recall@5</dt>
-                <dd className="font-medium text-slate-100">{formatPercent(report.primary.evidenceRecallAt5)}</dd>
+                <dt className="text-slate-400">Evidence recall@5 ({headline.topModel})</dt>
+                <dd className="font-medium text-slate-100">{formatPercent(headline.topSummary.evidenceRecallAt5)}</dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-slate-400">Failure rate</dt>
-                <dd className="font-medium text-slate-100">{formatPercent(report.primary.failureRate)}</dd>
+                <dt className="text-slate-400">Failure rate ({headline.topModel})</dt>
+                <dd className="font-medium text-slate-100">{formatPercent(headline.topSummary.failureRate)}</dd>
               </div>
-              <p className="border-t border-slate-800 pt-3 text-xs text-slate-500">
-                Model: {report.model} · {report.datasetSize} incidents in dataset
+              <p className="border-t border-slate-800 pt-3 text-xs text-slate-400">
+                {provider?.label} · n={headline.topSummary.caseCount} held-out test cases.
               </p>
+              <p className="text-xs text-slate-500">{getModelSelectionNote(report)}</p>
+              <p className="text-xs text-slate-500">{getDatasetScopeNote(report)}</p>
             </dl>
           ) : (
             <p className="mt-3 text-sm text-slate-400">

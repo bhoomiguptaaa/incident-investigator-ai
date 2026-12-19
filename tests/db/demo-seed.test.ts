@@ -51,6 +51,8 @@ describe("seedDemoDataset", () => {
 
     const investigationMetrics = await repository.listInvestigationMetrics();
     expect(investigationMetrics).toHaveLength(5);
+    // Seeded demo metric timestamps are staggered so rows do not look identical.
+    expect(new Set(investigationMetrics.map((m) => m.createdAt)).size).toBe(5);
     const observability = computeObservabilitySummary(investigationMetrics);
     expect(observability.totalInvestigations).toBe(5);
     expect(observability.succeeded).toBe(5);

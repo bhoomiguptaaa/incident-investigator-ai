@@ -110,13 +110,16 @@ function predictionFromRow(row: Record<string, unknown>): Prediction {
 }
 
 function evidenceFromRow(row: Record<string, unknown>): Evidence {
-  return {
+  const evidence: Evidence = {
     id: row.id as string,
     predictionId: row.prediction_id as string,
     sourceType: row.source_type as Evidence["sourceType"],
     sourceId: row.source_id as string,
     supportType: row.support_type as Evidence["supportType"],
   };
+  if (typeof row.summary === "string") evidence.summary = row.summary;
+  if (typeof row.similarity === "number") evidence.similarity = row.similarity;
+  return evidence;
 }
 
 function investigationMetricFromRow(row: Record<string, unknown>): InvestigationMetric {
@@ -334,6 +337,8 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
           source_type: e.sourceType,
           source_id: e.sourceId,
           support_type: e.supportType,
+          summary: e.summary ?? null,
+          similarity: e.similarity ?? null,
         })),
       );
       if (error) throw supabaseError("insert evidence", error);
