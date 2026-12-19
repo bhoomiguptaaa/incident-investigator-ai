@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getRepository } from "@/lib/db/index";
 import {
   computeObservabilitySummary,
@@ -25,18 +26,24 @@ function usd(value: number): string {
 
 export default async function ObservabilityPage() {
   let metrics: InvestigationMetric[] = [];
-  let loadError: string | null = null;
+  let loadFailed = false;
   try {
     const repository = getRepository();
     metrics = await repository.listInvestigationMetrics();
   } catch (error) {
     // Covers missing Supabase env vars, an unreachable database, and an
     // unmigrated investigation_metrics table (0004_observability.sql not run).
-    loadError = error instanceof Error ? error.message : String(error);
+    // Log server-side only; never render raw database errors to users.
+    console.error("Failed to load investigation metrics:", error);
+    loadFailed = true;
   }
   const summary = computeObservabilitySummary(metrics);
   const recent = recentInvestigationMetrics(metrics, 25);
   const mockData = hasMockModelRuns(recent);
+  const chronological = [...metrics].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const latencySeries = chronological.map((metric) => metric.latencyMs);
+  const costSeries = chronological.map((metric) => metric.estimatedCostUsd);
+  const successSeries = chronological.map((metric) => (metric.status === "succeeded" ? 1 : 0));
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10">
@@ -47,23 +54,42 @@ export default async function ObservabilityPage() {
         </p>
       </div>
 
-      {loadError ? (
+      {loadFailed ? (
         <div
           role="alert"
           className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"
         >
           <p className="font-semibold">Could not load investigation metrics.</p>
-          <p className="mt-1 break-words font-mono text-xs">{loadError}</p>
+          <p className="mt-1 text-xs text-red-200/80">
+            The metrics store is unavailable. Check that the database is reachable and migrations are applied,
+            then{" "}
+            <Link href="/observability" className="underline">
+              try again
+            </Link>
+            .
+          </p>
         </div>
       ) : null}
 
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <StatCard label="Total investigations" value={String(summary.totalInvestigations)} />
-        <StatCard label="Success rate" value={pct(summary.successRate)} hint={`${summary.succeeded} succeeded`} />
+        <StatCard
+          label="Total investigations"
+          value={String(summary.totalInvestigations)}
+          baseline={`${summary.succeeded} succeeded · ${summary.failed} failed`}
+        />
+        <StatCard
+          label="Success rate"
+          value={pct(summary.successRate)}
+          hint={`${summary.succeeded} succeeded`}
+          sparkline={successSeries.length >= 2 ? successSeries : undefined}
+          sparklineLabel="Recent investigation success sequence (1 succeeded, 0 failed)"
+        />
         <StatCard label="Failure rate" value={pct(summary.failureRate)} hint={`${summary.failed} failed`} />
         <StatCard
           label="Latency P50 / P95"
           value={`${ms(summary.latencyP50Ms)} / ${ms(summary.latencyP95Ms)}`}
+          sparkline={latencySeries.length >= 2 ? latencySeries : undefined}
+          sparklineLabel="Recent latency per investigation (oldest to newest)"
         />
       </section>
 
@@ -77,6 +103,8 @@ export default async function ObservabilityPage() {
         <StatCard
           label="Estimated cost / investigation"
           value={usd(summary.averageEstimatedCostPerInvestigationUsd)}
+          sparkline={costSeries.length >= 2 ? costSeries : undefined}
+          sparklineLabel="Recent estimated cost per investigation (oldest to newest)"
         />
       </section>
 
@@ -103,7 +131,7 @@ export default async function ObservabilityPage() {
           </p>
         ) : (
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-300">
+            <table className="w-full min-w-[860px] text-left text-xs text-slate-300">
               <thead className="border-b border-slate-800 text-slate-400">
                 <tr>
                   <th className="py-2 pr-4">Time</th>

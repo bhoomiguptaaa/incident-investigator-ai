@@ -52,6 +52,19 @@ export function createMemoryRepository(seed: RepositorySeed = {}): Repository {
     async upsertIncident(incident) {
       incidents.set(incident.id, incident);
     },
+    async deleteIncident(incidentId) {
+      incidents.delete(incidentId);
+      logEvents.delete(incidentId);
+      metricEvents.delete(incidentId);
+      for (const run of analysisRuns.get(incidentId) ?? []) {
+        for (const prediction of predictionsByRun.get(run.id) ?? []) {
+          evidenceByPrediction.delete(prediction.id);
+        }
+        predictionsByRun.delete(run.id);
+        recommendationsByRun.delete(run.id);
+      }
+      analysisRuns.delete(incidentId);
+    },
 
     async listServices() {
       return [...services.values()];
@@ -151,6 +164,11 @@ export function createMemoryRepository(seed: RepositorySeed = {}): Repository {
     },
     async listInvestigationMetrics() {
       return [...investigationMetrics];
+    },
+    async deleteInvestigationMetricsForIncident(incidentId) {
+      const remaining = investigationMetrics.filter((metric) => metric.incidentId !== incidentId);
+      investigationMetrics.length = 0;
+      investigationMetrics.push(...remaining);
     },
   };
 }
