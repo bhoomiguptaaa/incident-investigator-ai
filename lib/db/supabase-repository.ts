@@ -216,6 +216,10 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
       });
       if (error) throw supabaseError("upsert incident", error);
     },
+    async deleteIncident(incidentId) {
+      const { error } = await client.from("incidents").delete().eq("id", incidentId);
+      if (error) throw supabaseError("delete incident", error);
+    },
 
     async listServices() {
       const { data, error } = await client.from("services").select("*");
@@ -430,6 +434,10 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
         .order("created_at", { ascending: false });
       if (error) throw supabaseError("list investigation metrics", error);
       return (data ?? []).map(investigationMetricFromRow);
+    },
+    async deleteInvestigationMetricsForIncident(incidentId) {
+      const { error } = await client.from("investigation_metrics").delete().eq("incident_id", incidentId);
+      if (error) throw supabaseError("delete investigation metrics", error);
     },
   };
 }

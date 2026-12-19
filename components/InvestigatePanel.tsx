@@ -112,13 +112,17 @@ export function InvestigatePanel({
   const [stages, setStages] = useState<StageEntry[]>([]);
   const [partialHypotheses, setPartialHypotheses] = useState<PartialHypotheses | null>(null);
 
-  function showHttpError(httpStatus: number, body: { error?: string }): void {
+  function showHttpError(httpStatus: number): void {
     if (httpStatus === 429) {
       setError("Rate limit exceeded — too many investigations requested in a short window. Wait a moment and try again.");
     } else if (httpStatus === 502) {
-      setError(`Investigation pipeline failed: ${body.error ?? "unknown error from the model provider."}`);
+      setError(
+        "The AI provider failed to complete the investigation. Check the server configuration and try again in a moment.",
+      );
     } else {
-      setError(body.error ?? `Investigation request failed (HTTP ${httpStatus}).`);
+      setError(
+        `The investigation request failed (HTTP ${httpStatus}). Check your connection and server configuration, then try again.`,
+      );
     }
     setStatus("error");
   }
@@ -128,7 +132,7 @@ export function InvestigatePanel({
     const body = await response.json();
 
     if (!response.ok) {
-      showHttpError(response.status, body);
+      showHttpError(response.status);
       return false;
     }
 
@@ -147,8 +151,7 @@ export function InvestigatePanel({
     try {
       const response = await fetch(`/api/incidents/${incidentId}/investigate/stream`, { method: "POST" });
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { error?: string };
-        showHttpError(response.status, body);
+        showHttpError(response.status);
         return;
       }
       if (!response.body) {

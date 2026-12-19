@@ -234,3 +234,102 @@ export function getDatasetScopeNote(report: EvaluationReport): string {
     "(data/evaluation-report-mock-216.json), not live Gemini."
   );
 }
+
+export interface ModelComparisonRow {
+  id: string;
+  label: string;
+  model: string;
+  kind: EvaluationBenchmarkEntry["kind"];
+  top1Accuracy: number;
+  top3Accuracy: number;
+  evidenceRecallAt5: number;
+  latencyP50Ms: number;
+  latencyP95Ms: number;
+  estimatedCostPerInvestigationUsd: number;
+  failureRate: number;
+  rateLimitRetries: number;
+}
+
+/** Verified benchmark rows exactly as committed in the report (no invented figures). */
+export function getModelComparisonRows(report: EvaluationReport): ModelComparisonRow[] {
+  const entries = report.benchmarks ?? [];
+  if (entries.length === 0) {
+    return [
+      {
+        id: report.model,
+        label: report.model,
+        model: report.model,
+        kind: /^gemini/i.test(report.model) ? "llm" : report.model === "mock" ? "mock" : "heuristic",
+        top1Accuracy: report.primary.top1Accuracy,
+        top3Accuracy: report.primary.top3Accuracy,
+        evidenceRecallAt5: report.primary.evidenceRecallAt5,
+        latencyP50Ms: report.primary.latencyP50Ms,
+        latencyP95Ms: report.primary.latencyP95Ms,
+        estimatedCostPerInvestigationUsd: report.primary.estimatedCostPerInvestigationUsd ?? 0,
+        failureRate: report.primary.failureRate,
+        rateLimitRetries: 0,
+      },
+    ];
+  }
+  return entries.map((entry) => ({
+    id: entry.id,
+    label: entry.kind === "heuristic" ? "Heuristic" : entry.model,
+    model: entry.model,
+    kind: entry.kind,
+    top1Accuracy: entry.summary.top1Accuracy,
+    top3Accuracy: entry.summary.top3Accuracy,
+    evidenceRecallAt5: entry.summary.evidenceRecallAt5,
+    latencyP50Ms: entry.summary.latencyP50Ms,
+    latencyP95Ms: entry.summary.latencyP95Ms,
+    estimatedCostPerInvestigationUsd: entry.summary.estimatedCostPerInvestigationUsd ?? 0,
+    failureRate: entry.summary.failureRate,
+    rateLimitRetries: entry.rateLimitRetries ?? 0,
+  }));
+}
+
+/** One-line plain-English takeaway derived from the displayed primary KPI cards. */
+export function getEvaluationTakeaway(report: EvaluationReport): string {
+  const summary = report.primary;
+  return (
+    `Top-3 is ${pct(summary.top3Accuracy)}, so the right cause is usually in the shortlist; ` +
+    `Top-1 is ${pct(summary.top1Accuracy)} and failure rate is ${pct(summary.failureRate)} on the ${report.model} primary run.`
+  );
+}
+
+export interface ModelTradeoffSummary {
+  rows: ModelComparisonRow[];
+  flash: ModelComparisonRow | null;
+  flashLite: ModelComparisonRow | null;
+  heuristic: ModelComparisonRow | null;
+  note: string;
+}
+
+function describeTradeoffRow(label: string, row: ModelComparisonRow | null): string {
+  if (!row) return `${label}: not present in this report`;
+  return (
+    `${label} (${row.model}): Top-1 ${pct(row.top1Accuracy)}, P50 ${Math.round(row.latencyP50Ms)}ms, ` +
+    `${usd(row.estimatedCostPerInvestigationUsd)}/investigation, ${pct(row.failureRate)} failure rate`
+  );
+}
+
+/**
+ * Accuracy vs. latency vs. cost comparison for the flash, flash-lite, and
+ * heuristic rows present in the report. Uses only committed report figures.
+ */
+export function getModelTradeoff(report: EvaluationReport): ModelTradeoffSummary {
+  const rows = getModelComparisonRows(report);
+  const llms = rows.filter((row) => row.kind === "llm");
+  const heuristic = rows.find((row) => row.kind === "heuristic") ?? null;
+  const flash =
+    llms.find((row) => /2\.5-flash/.test(row.model) && !/lite/i.test(row.model)) ??
+    llms.find((row) => /flash/i.test(row.model) && !/lite/i.test(row.model)) ??
+    null;
+  const flashLite =
+    llms.find((row) => row.id !== flash?.id && /flash-lite/i.test(row.model)) ??
+    llms.find((row) => row.id !== flash?.id) ??
+    null;
+  const note =
+    `Model tradeoff from the committed report — ${describeTradeoffRow("Flash", flash)}; ` +
+    `${describeTradeoffRow("Flash-lite", flashLite)}; ${describeTradeoffRow("Heuristic", heuristic)}.`;
+  return { rows, flash, flashLite, heuristic, note };
+}

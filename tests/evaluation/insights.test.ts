@@ -5,10 +5,13 @@ import {
   describeReportProvider,
   getAblationCaptions,
   getDatasetScopeNote,
+  getEvaluationTakeaway,
   getFailureRateContext,
   getLatencyContext,
+  getModelComparisonRows,
   getModelHeadline,
   getModelSelectionNote,
+  getModelTradeoff,
 } from "@/lib/evaluation/insights";
 
 const report = readEvaluationReport(path.resolve(import.meta.dirname, "..", "..", "data", "evaluation-report.json"));
@@ -90,5 +93,43 @@ describe("evaluation insights (from the committed report)", () => {
     expect(note).toContain("56 synthetic incidents");
     expect(note).toContain("16 held-out test");
     expect(note).toContain("216-incident");
+  });
+
+  it("builds model comparison rows only from verified report figures", () => {
+    const rows = getModelComparisonRows(requireReport());
+    const heuristic = rows.find((row) => row.kind === "heuristic");
+    const flash = rows.find((row) => row.model === "gemini-2.5-flash");
+    const flashLite = rows.find((row) => row.model === "gemini-3.1-flash-lite");
+
+    expect(heuristic?.top1Accuracy).toBe(0.25);
+    expect(heuristic?.estimatedCostPerInvestigationUsd).toBe(0);
+    expect(flash?.top1Accuracy).toBe(1);
+    expect(flash?.latencyP50Ms).toBe(8121);
+    expect(flash?.estimatedCostPerInvestigationUsd).toBeCloseTo(0.0029493, 7);
+    expect(flashLite?.top1Accuracy).toBeCloseTo(0.5625, 10);
+    expect(flashLite?.latencyP50Ms).toBe(6143);
+    expect(flashLite?.failureRate).toBeCloseTo(0.25, 10);
+  });
+
+  it("summarizes the flash vs flash-lite vs heuristic tradeoff from the report", () => {
+    const tradeoff = getModelTradeoff(requireReport());
+    expect(tradeoff.flash?.model).toBe("gemini-2.5-flash");
+    expect(tradeoff.flashLite?.model).toBe("gemini-3.1-flash-lite");
+    expect(tradeoff.heuristic?.kind).toBe("heuristic");
+    expect(tradeoff.note).toContain("gemini-2.5-flash");
+    expect(tradeoff.note).toContain("gemini-3.1-flash-lite");
+    expect(tradeoff.note).toContain("100.0%");
+    expect(tradeoff.note).toContain("56.3%");
+    expect(tradeoff.note).toContain("8121ms");
+    expect(tradeoff.note).toContain("$0.00295");
+  });
+
+  it("derives a plain-English takeaway from the displayed primary KPI metrics", () => {
+    const takeaway = getEvaluationTakeaway(requireReport());
+    expect(takeaway).toContain("Top-3 is 75.0%");
+    expect(takeaway).toContain("shortlist");
+    expect(takeaway).toContain("Top-1 is 56.3%");
+    expect(takeaway).toContain("failure rate is 25.0%");
+    expect(takeaway).toContain("gemini-3.1-flash-lite");
   });
 });
