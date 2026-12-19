@@ -1,0 +1,6 @@
+timestamp,service,level,message,count
+2026-02-01T10:00:00Z,postgres,warn,active connections approaching pool limit,2
+2026-02-01T10:01:00Z,payment-service,warn,connection acquisition slow waiting for pool,3
+2026-02-01T10:02:00Z,postgres,error,active connections at pool limit,5
+2026-02-01T10:03:00Z,payment-service,error,connection timeout waiting for pool,8
+2026-02-01T10:04:00Z,checkout-service,error,upstream payment-service timeout,6
