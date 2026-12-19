@@ -23,12 +23,14 @@ function formatDate(iso: string): string {
 }
 
 export default async function ObservabilityPage() {
-  const repository = getRepository();
   let metrics: InvestigationMetric[] = [];
   let loadError: string | null = null;
   try {
+    const repository = getRepository();
     metrics = await repository.listInvestigationMetrics();
   } catch (error) {
+    // Covers missing Supabase env vars, an unreachable database, and an
+    // unmigrated investigation_metrics table (0004_observability.sql not run).
     loadError = error instanceof Error ? error.message : String(error);
   }
   const summary = computeObservabilitySummary(metrics);

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAuthProviderForRequest } from "@/lib/auth/request-context";
-import { consumeRateLimit, getRateLimiter } from "@/lib/security/rate-limit";
+import { consumeRateLimit, getRateLimiter, rateLimitResponseHeaders } from "@/lib/security/rate-limit";
 import { authLoginSchema } from "@/lib/security/validation";
 import { withRequestLog } from "@/lib/observability/request-log";
 
@@ -9,11 +9,16 @@ function applyCookies(response: NextResponse, cookies: string[]): NextResponse {
   return response;
 }
 
+export const dynamic = "force-dynamic";
+
 export const POST = withRequestLog("auth.login", async (request: Request) => {
   const clientKey = request.headers.get("x-forwarded-for") ?? "unknown";
   const rateLimitResult = await consumeRateLimit(getRateLimiter(), `auth:${clientKey}`);
   if (!rateLimitResult.allowed) {
-    return NextResponse.json({ error: "Rate limit exceeded. Try again shortly." }, { status: 429 });
+    return NextResponse.json(
+      { error: "Rate limit exceeded. Try again shortly." },
+      { status: 429, headers: rateLimitResponseHeaders(rateLimitResult) },
+    );
   }
 
   let parsedJson: unknown;

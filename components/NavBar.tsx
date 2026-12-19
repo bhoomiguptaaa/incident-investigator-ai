@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/server-component-context";
 import { SignOutButton } from "@/components/SignOutButton";
+import { isDemoMode } from "@/lib/config/demo-mode";
 
 const LINKS = [
   { href: "/", label: "Dashboard" },
@@ -13,6 +14,7 @@ const LINKS = [
 
 export async function NavBar() {
   const user = await getCurrentUser();
+  const demo = isDemoMode();
 
   return (
     <header className="sticky top-0 z-10 border-b border-slate-800 bg-slate-950/90 backdrop-blur">
@@ -21,6 +23,14 @@ export async function NavBar() {
           <span className="inline-block h-2.5 w-2.5 rounded-full bg-sky-400" aria-hidden />
           AI Incident Investigator
         </Link>
+        {demo ? (
+          <span
+            title="Demo mode: pre-seeded incidents and deterministic mock AI fallback when live Gemini is unavailable."
+            className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300"
+          >
+            Demo · pre-seeded data
+          </span>
+        ) : null}
         <div className="flex items-center gap-1 text-sm">
           {LINKS.filter((link) => !link.requiresAuth || user).map((link) => (
             <Link

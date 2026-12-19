@@ -236,8 +236,16 @@ export function InvestigatePanel({ incidentId }: { incidentId: string }) {
           {status === "loading" ? "Investigating..." : status === "done" ? "Re-run investigation" : "Investigate"}
         </button>
         {result ? (
-          <span className="text-xs text-slate-500">
+          <span className="flex items-center gap-2 text-xs text-slate-500">
             {result.analysisRun.model} · promptVersion {result.analysisRun.promptVersion} · {result.analysisRun.latencyMs}ms
+            {result.analysisRun.model.toLowerCase().includes("mock") ? (
+              <span
+                title="Deterministic mock model, not live Gemini output."
+                className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300"
+              >
+                Mock model
+              </span>
+            ) : null}
           </span>
         ) : null}
       </div>

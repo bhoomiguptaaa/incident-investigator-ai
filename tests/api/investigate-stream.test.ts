@@ -113,6 +113,16 @@ describe("POST /api/incidents/:id/investigate/stream", () => {
     expect(metrics[0]?.incidentId).toBe(incident.id);
   });
 
+  it("returns 429 with Retry-After once the rate limit is exceeded", async () => {
+    let lastResponse: Response | undefined;
+    for (let i = 0; i < 25; i += 1) {
+      lastResponse = await investigateStream(postRequest(), { params: Promise.resolve({ id: incident.id }) });
+      await lastResponse.arrayBuffer();
+    }
+    expect(lastResponse?.status).toBe(429);
+    expect(Number(lastResponse?.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
+  });
+
   it("returns 400 for an invalid incident id and 404 for a missing one before streaming", async () => {
     const bad = await investigateStream(postRequest(), { params: Promise.resolve({ id: "" }) });
     expect(bad.status).toBe(400);

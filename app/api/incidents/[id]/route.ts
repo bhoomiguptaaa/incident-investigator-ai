@@ -3,6 +3,8 @@ import { getRepository } from "@/lib/db/index";
 import { getAuthProviderForRequest } from "@/lib/auth/request-context";
 import { incidentIdSchema } from "@/lib/security/validation";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const parsed = incidentIdSchema.safeParse(id);

@@ -23,6 +23,12 @@ interface AuthDbEnv {
  * baseline.
  */
 export function validateAuthDbConfig(env: AuthDbEnv): void {
+  // During `next build` Next.js loads instrumentation.ts while collecting
+  // page data. Env vars may be intentionally partial in a build context, so
+  // skip the check here; it still runs at real server boot and on every
+  // auth provider call.
+  if (env.NEXT_PHASE === "phase-production-build") return;
+
   const hasRealDatabase = Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY);
   const hasRealAuth = Boolean(env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
