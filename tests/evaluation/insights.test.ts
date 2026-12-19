@@ -53,6 +53,13 @@ describe("evaluation insights (from the committed report)", () => {
     expect(note).toContain("gemini-3.1-flash-lite");
     expect(note).toContain("56.3% Top-1");
     expect(note).toContain("25.0% failure rate");
+    expect(note).toContain("higher/separate free-tier quota");
+    expect(note).not.toContain("cost/quota-optimized");
+    expect(note).toContain("$0.00500");
+    expect(note).toContain("$0.00295");
+    expect(note).toContain("lib/gemini/pricing.ts");
+    expect(note).toContain("gemini-2.5-flash resolved to gemini-3.5-flash-lite in this run");
+    expect(note).toContain("$0.00638/investigation");
   });
 
   it("ablation captions state the real values and the n=16 noise caveat", () => {
@@ -80,11 +87,15 @@ describe("evaluation insights (from the committed report)", () => {
     expect(failure).toContain("25.0%");
     expect(failure).toContain("schema");
     expect(failure).toContain("rate-limit retries");
+    expect(failure).toContain("gemini-2.5-flash: 9 rate-limit retries totaling 162,995 ms (163s wait)");
+    expect(failure).toContain("gemini-3.1-flash-lite: 2 rate-limit retries totaling 82,000 ms (82s wait)");
 
     const latency = getLatencyContext(r);
     expect(latency).toContain("59.7s");
     expect(latency).toContain("60s");
     expect(latency).toContain("maxDuration");
+    expect(latency).toContain("gemini-2.5-flash: 9 rate-limit retries totaling 162,995 ms (163s wait)");
+    expect(latency).toContain("gemini-3.1-flash-lite: 2 rate-limit retries totaling 82,000 ms (82s wait)");
   });
 
   it("dataset scope note explains demo, evaluation, and 216-incident counts", () => {
@@ -122,6 +133,7 @@ describe("evaluation insights (from the committed report)", () => {
     expect(tradeoff.note).toContain("56.3%");
     expect(tradeoff.note).toContain("8121ms");
     expect(tradeoff.note).toContain("$0.00295");
+    expect(tradeoff.note).toContain("lib/gemini/pricing.ts");
   });
 
   it("derives a plain-English takeaway from the displayed primary KPI metrics", () => {
