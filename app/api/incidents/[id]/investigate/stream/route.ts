@@ -3,7 +3,7 @@ import { getRepository } from "@/lib/db/index";
 import { getAuthProviderForRequest } from "@/lib/auth/request-context";
 import { getEmbeddingProvider, getLLMProvider } from "@/lib/gemini/index";
 import { FAULT_SLUGS } from "@/simulator/fault-injection/index";
-import { consumeRateLimit, getRateLimiter } from "@/lib/security/rate-limit";
+import { consumeRateLimit, getRateLimiter, rateLimitResponseHeaders } from "@/lib/security/rate-limit";
 import { incidentIdSchema } from "@/lib/security/validation";
 import { runInvestigation } from "@/lib/investigation/pipeline";
 import { persistInvestigationResult } from "@/lib/investigation/persist-result";
@@ -15,7 +15,12 @@ import {
   saveInvestigationMetricSafely,
 } from "@/lib/observability/investigation-metrics";
 import { withRequestLog } from "@/lib/observability/request-log";
-import { isUpstreamQuotaError } from "@/app/api/incidents/[id]/investigate/route";
+import { isUpstreamQuotaError } from "@/lib/investigation/quota";
+
+// Route reads the live database on every request; never statically prerender it.
+export const dynamic = "force-dynamic";
+// Allow the streamed LLM investigation to finish on Vercel serverless functions.
+export const maxDuration = 60;
 
 /**
  * NDJSON progressive investigation stream.
@@ -35,7 +40,10 @@ export const POST = withRequestLog(
     const clientKey = request.headers.get("x-forwarded-for") ?? "unknown";
     const rateLimitResult = await consumeRateLimit(getRateLimiter(), `investigate:${clientKey}`);
     if (!rateLimitResult.allowed) {
-      return NextResponse.json({ error: "Rate limit exceeded. Try again shortly." }, { status: 429 });
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Try again shortly." },
+        { status: 429, headers: rateLimitResponseHeaders(rateLimitResult) },
+      );
     }
 
     const { provider } = getAuthProviderForRequest(request);

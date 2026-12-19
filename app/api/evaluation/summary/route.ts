@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { readEvaluationReport } from "@/lib/evaluation/report";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const report = readEvaluationReport();
   if (!report) {
