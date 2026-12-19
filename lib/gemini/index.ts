@@ -1,17 +1,37 @@
 import type { EmbeddingProvider, LLMProvider } from "@/lib/gemini/types";
 import { createMockEmbeddingProvider, createMockLLMProvider } from "@/lib/gemini/mock-provider";
-import { createGeminiEmbeddingProvider, createGeminiLLMProvider } from "@/lib/gemini/gemini-provider";
+import {
+  createGeminiEmbeddingProvider,
+  createGeminiLLMProvider,
+  getErrorMessage,
+  isAbortOrTimeoutError,
+  type GeminiRetryOptions,
+} from "@/lib/gemini/gemini-provider";
 import { isDemoMode } from "@/lib/config/demo-mode";
 
 let cachedLLM: LLMProvider | null = null;
 let cachedEmbedding: EmbeddingProvider | null = null;
 
 /**
+ * In demo mode, abort a stalled upstream Gemini call after 10s with zero
+ * timeout retries so the pipeline fails over to the mock provider within
+ * ~10–12s instead of burning 3×12s (~38s) per stage.
+ */
+export const DEMO_GEMINI_RETRY_OPTIONS: GeminiRetryOptions = {
+  maxRetries: 2,
+  maxTimeoutRetries: 0,
+  timeoutMs: 10_000,
+  overallDeadlineMs: 12_000,
+};
+
+const DEFAULT_FALLBACK_COOLDOWN_MS = 120_000;
+
+/**
  * True for upstream Gemini quota / rate-limit failures (the provider throws
  * `Gemini <op> failed with status 429`).
  */
 export function isGeminiQuotaError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = getErrorMessage(error);
   return /\b429\b|resource_exhausted|quota|rate.?limit/i.test(message);
 }
 
@@ -21,23 +41,21 @@ export function isGeminiQuotaError(error: unknown): boolean {
  * Non-demo deployments stay strict and never use this fallback.
  */
 export function isGeminiTransientError(error: unknown): boolean {
-  if (isGeminiQuotaError(error)) return true;
-  const message = error instanceof Error ? error.message : String(error);
-  const name = error instanceof Error ? error.name : "";
-  if (name === "TimeoutError" || name === "AbortError") return true;
-  return /\b5\d\d\b|timed? ?out|abort|network|fetch failed|ECONN|ENOTFOUND|ETIMEDOUT|ECONNRESET|socket hang up/i.test(
+  if (isGeminiQuotaError(error) || isAbortOrTimeoutError(error)) return true;
+  const message = getErrorMessage(error);
+  return /\b5\d\d\b|network|fetch failed|ECONN|ENOTFOUND|ETIMEDOUT|ECONNRESET|socket hang up/i.test(
     message,
   );
 }
 
 /** Short user-visible reason for a demo-mode fallback. */
 export function getGeminiFallbackReason(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = getErrorMessage(error);
   const statusMatch = message.match(/\b(5\d\d)\b/);
   if (/\b503\b/.test(message)) return "Gemini 503 — fell back to mock";
   if (statusMatch?.[1]) return `Gemini ${statusMatch[1]} — fell back to mock`;
   if (isGeminiQuotaError(error)) return "Gemini 429 quota/rate limit — fell back to mock";
-  if (/timed? ?out|abort|timeout/i.test(message)) return "Gemini timeout — fell back to mock";
+  if (isAbortOrTimeoutError(error)) return "Gemini timeout — fell back to mock";
   return "Gemini network error — fell back to mock";
 }
 
@@ -45,17 +63,31 @@ export function getGeminiFallbackReason(error: unknown): string {
  * Wraps a real provider so that, when demo mode is on, a transient upstream
  * failure (quota/rate limit, 5xx, timeout, or network error) falls back to the
  * deterministic mock provider instead of failing or hanging. After the first
- * fallback, later calls on the same provider go straight to the mock.
+ * fallback, later calls within the cooldown window go straight to the mock
+ * so subsequent stages in the same investigation do not wait again.
  * Other errors still propagate unchanged.
  */
-function withTransientFallback<T extends object>(primary: T, fallback: T): T {
-  let usingFallback = false;
+function withTransientFallback<T extends object>(
+  primary: T,
+  fallback: T,
+  cooldownMs = DEFAULT_FALLBACK_COOLDOWN_MS,
+): T {
+  let fallbackUntil = 0;
   let fallbackReason: string | undefined;
+
+  const isCircuitOpen = (): boolean => {
+    if (fallbackUntil === 0) return false;
+    if (Date.now() < fallbackUntil) return true;
+    fallbackUntil = 0;
+    fallbackReason = undefined;
+    return false;
+  };
 
   const proxy = new Proxy(primary, {
     get(target, prop, receiver) {
-      if (prop === "fallbackReason") return fallbackReason;
-      if (usingFallback) {
+      const open = isCircuitOpen();
+      if (prop === "fallbackReason") return open ? fallbackReason : undefined;
+      if (open) {
         const fallbackValue = Reflect.get(fallback, prop, fallback);
         if (typeof fallbackValue === "function") {
           return (...args: unknown[]) =>
@@ -67,16 +99,17 @@ function withTransientFallback<T extends object>(primary: T, fallback: T): T {
       if (typeof value !== "function") return value;
       const fallbackValue = Reflect.get(fallback, prop, fallback);
       return async (...args: unknown[]) => {
+        if (isCircuitOpen() && typeof fallbackValue === "function") {
+          return (fallbackValue as (...fnArgs: unknown[]) => unknown).apply(fallback, args);
+        }
         try {
           return await (value as (...fnArgs: unknown[]) => unknown).apply(target, args);
         } catch (error) {
           if (typeof fallbackValue === "function" && isGeminiTransientError(error)) {
-            usingFallback = true;
+            fallbackUntil = Date.now() + cooldownMs;
             fallbackReason = getGeminiFallbackReason(error);
             console.warn(
-              `${fallbackReason} (DEMO_MODE): ${
-                error instanceof Error ? error.message : String(error)
-              }`,
+              `${fallbackReason} (DEMO_MODE): ${getErrorMessage(error)}`,
             );
             return (fallbackValue as (...fnArgs: unknown[]) => unknown).apply(fallback, args);
           }
@@ -98,8 +131,13 @@ export function getLLMProvider(): LLMProvider {
     return cachedLLM;
   }
 
-  const primary = createGeminiLLMProvider({ apiKey, model: process.env.GEMINI_MODEL });
-  cachedLLM = isDemoMode() ? withTransientFallback(primary, createMockLLMProvider()) : primary;
+  const demo = isDemoMode();
+  const primary = createGeminiLLMProvider({
+    apiKey,
+    model: process.env.GEMINI_MODEL,
+    ...(demo ? { retry: DEMO_GEMINI_RETRY_OPTIONS } : {}),
+  });
+  cachedLLM = demo ? withTransientFallback(primary, createMockLLMProvider()) : primary;
   return cachedLLM;
 }
 
@@ -112,8 +150,13 @@ export function getEmbeddingProvider(): EmbeddingProvider {
     return cachedEmbedding;
   }
 
-  const primary = createGeminiEmbeddingProvider({ apiKey, model: process.env.GEMINI_EMBED_MODEL });
-  cachedEmbedding = isDemoMode() ? withTransientFallback(primary, createMockEmbeddingProvider()) : primary;
+  const demo = isDemoMode();
+  const primary = createGeminiEmbeddingProvider({
+    apiKey,
+    model: process.env.GEMINI_EMBED_MODEL,
+    ...(demo ? { retry: DEMO_GEMINI_RETRY_OPTIONS } : {}),
+  });
+  cachedEmbedding = demo ? withTransientFallback(primary, createMockEmbeddingProvider()) : primary;
   return cachedEmbedding;
 }
 

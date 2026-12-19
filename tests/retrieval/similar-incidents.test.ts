@@ -1,8 +1,19 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { findSimilarIncidents, resetSimilarIncidentsCacheForTests } from "@/lib/retrieval/similar-incidents";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import {
+  findSimilarIncidents,
+  findSimilarIncidentsDetailed,
+  resetSimilarIncidentsCacheForTests,
+} from "@/lib/retrieval/similar-incidents";
 import { createMockEmbeddingProvider } from "@/lib/gemini/mock-provider";
 import type { EmbeddingProvider } from "@/lib/gemini/types";
 import type { Incident } from "@/lib/types";
+
+const originalDemo = process.env.DEMO_MODE;
+
+afterEach(() => {
+  if (originalDemo !== undefined) process.env.DEMO_MODE = originalDemo;
+  else delete process.env.DEMO_MODE;
+});
 
 function countingEmbeddingProvider(): EmbeddingProvider & { callCount: number; totalTextsEmbedded: number } {
   const inner = createMockEmbeddingProvider();
@@ -104,5 +115,51 @@ describe("findSimilarIncidents", () => {
     ];
     const results = await findSimilarIncidents("target incident", "INC-TARGET", candidates, provider, 2);
     expect(results).toHaveLength(2);
+  });
+
+  it("flags usedMockEmbeddings when DEMO_MODE reuses seed:demo cached mock vectors even with a Gemini provider", async () => {
+    process.env.DEMO_MODE = "true";
+    const mockProvider = createMockEmbeddingProvider();
+    const candidates = [
+      { incident: incident("INC-1", "db_connection_pool_exhaustion"), summary: "postgres connection pool exhausted" },
+    ];
+
+    // Seed the summary cache via mock provider (same as seedDemoDataset).
+    await findSimilarIncidentsDetailed("target redis outage", "INC-TARGET", candidates, mockProvider, 3);
+
+    // Even when a live Gemini provider is passed (e.g. GEMINI_API_KEY present in env),
+    // DEMO_MODE reuses the seed:demo mock vectors and truthfully reports usedMockEmbeddings=true.
+    let liveCalled = false;
+    const liveProvider: EmbeddingProvider = {
+      name: "gemini",
+      model: "gemini-embedding-001",
+      async embed(texts: string[]) {
+        liveCalled = true;
+        return texts.map(() => [1, 0, 0]);
+      },
+    };
+
+    const result = await findSimilarIncidentsDetailed("target redis outage", "INC-TARGET", candidates, liveProvider, 3);
+    expect(liveCalled).toBe(false);
+    expect(result.usedMockEmbeddings).toBe(true);
+    expect(result.similar).toHaveLength(1);
+  });
+
+  it("reports usedMockEmbeddings=false when a live non-mock embedding provider genuinely embeds the texts", async () => {
+    process.env.DEMO_MODE = "true";
+    const candidates = [
+      { incident: incident("INC-1", "db_connection_pool_exhaustion"), summary: "fresh postgres connection pool summary" },
+    ];
+    const liveProvider: EmbeddingProvider = {
+      name: "gemini",
+      model: "gemini-embedding-001",
+      async embed(texts: string[]) {
+        return texts.map(() => [0.5, 0.5, 0.7071]);
+      },
+    };
+
+    const result = await findSimilarIncidentsDetailed("fresh target summary", "INC-TARGET", candidates, liveProvider, 3);
+    expect(result.usedMockEmbeddings).toBe(false);
+    expect(result.similar).toHaveLength(1);
   });
 });

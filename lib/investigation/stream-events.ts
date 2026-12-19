@@ -59,6 +59,11 @@ export type InvestigationStreamEvent =
       citations: StreamCitation[];
     }
   | {
+      type: "keepalive";
+      incidentId: string;
+      timestamp: string;
+    }
+  | {
       type: "final";
       incidentId: string;
       report: InvestigationApiResponse;

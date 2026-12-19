@@ -228,6 +228,65 @@ describe("createGeminiLLMProvider", () => {
     expect(retryEvents).toHaveLength(2);
   });
 
+  it("classifies TimeoutError/AbortError as timeout (not network error) and honors maxTimeoutRetries", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const retryReasons: string[] = [];
+
+    const timeoutFetch = vi.fn().mockRejectedValue(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+
+    // With maxTimeoutRetries: 0, fails on the first timeout without logging "network error".
+    const fastFailProvider = createGeminiLLMProvider({
+      apiKey: "test-key",
+      fetchImpl: timeoutFetch as unknown as typeof fetch,
+      retry: {
+        maxRetries: 3,
+        maxTimeoutRetries: 0,
+        timeoutMs: 100,
+        overallDeadlineMs: 500,
+        sleepImpl: vi.fn().mockResolvedValue(undefined),
+        onRetry: (info) => retryReasons.push(info.reason),
+      },
+    });
+
+    await expect(
+      fastFailProvider.generateCandidates({ incidentSummary: "x", evidenceCatalog: [], maxCandidates: 1 }),
+    ).rejects.toThrow(/timed out after 500ms/i);
+    expect(timeoutFetch).toHaveBeenCalledTimes(1);
+    expect(retryReasons).toEqual([]);
+    expect(warnSpy).not.toHaveBeenCalled();
+    expect(errSpy).toHaveBeenCalledWith(expect.stringMatching(/timed out or aborted/i));
+
+    // With maxTimeoutRetries: 1, logs timeout (never "network error") and stops after 1 retry.
+    timeoutFetch.mockClear();
+    warnSpy.mockClear();
+    const oneRetryProvider = createGeminiLLMProvider({
+      apiKey: "test-key",
+      fetchImpl: timeoutFetch as unknown as typeof fetch,
+      retry: {
+        maxRetries: 3,
+        maxTimeoutRetries: 1,
+        initialDelayMs: 5,
+        jitterRatio: 0,
+        timeoutMs: 100,
+        overallDeadlineMs: 500,
+        sleepImpl: vi.fn().mockResolvedValue(undefined),
+        onRetry: (info) => retryReasons.push(info.reason),
+      },
+    });
+
+    await expect(
+      oneRetryProvider.generateCandidates({ incidentSummary: "x", evidenceCatalog: [], maxCandidates: 1 }),
+    ).rejects.toThrow(/timed out after 500ms/i);
+    expect(timeoutFetch).toHaveBeenCalledTimes(2);
+    expect(retryReasons).toEqual(["timeout"]);
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringMatching(/timed out; retrying/i));
+    expect(warnSpy).not.toHaveBeenCalledWith(expect.stringMatching(/network error/i));
+
+    warnSpy.mockRestore();
+    errSpy.mockRestore();
+  });
+
   it("aborts hanging requests after timeoutMs and enforces the overall deadline across retries", async () => {
     const fetchImpl = vi.fn(
       (_url: string, init?: RequestInit) =>

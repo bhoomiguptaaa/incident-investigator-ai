@@ -11,8 +11,9 @@ import {
 } from "@/lib/investigation/topology";
 import { formatResolutionDuration } from "@/lib/investigation/rca-view";
 import { getEmbeddingProvider } from "@/lib/gemini/index";
+import { isDemoMode } from "@/lib/config/demo-mode";
 import { buildHistoricalSummary } from "@/lib/investigation/historical-summary";
-import { findSimilarIncidents, type SimilarIncident } from "@/lib/retrieval/similar-incidents";
+import { findSimilarIncidentsDetailed, type SimilarIncident } from "@/lib/retrieval/similar-incidents";
 import { SeverityBadge } from "@/components/SeverityBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Timeline } from "@/components/Timeline";
@@ -58,14 +59,21 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
   const preferredTimelineServices = [...new Set([...faultingServices, ...incident.affectedServices])];
 
   let similarIncidents: SimilarIncident[] = [];
+  let usedMockEmbeddings =
+    isDemoMode() || embeddingProvider.name === "mock" || Boolean(embeddingProvider.fallbackReason);
   try {
-    similarIncidents = await findSimilarIncidents(
+    const similarResult = await findSimilarIncidentsDetailed(
       buildHistoricalSummary(incident),
       incident.id,
       allIncidents.map((other) => ({ incident: other, summary: buildHistoricalSummary(other) })),
       embeddingProvider,
       3,
     );
+    similarIncidents = similarResult.similar;
+    usedMockEmbeddings =
+      similarResult.usedMockEmbeddings ||
+      embeddingProvider.name === "mock" ||
+      Boolean(embeddingProvider.fallbackReason);
   } catch (similarError) {
     console.error("Failed to load similar incidents preview:", similarError);
   }
@@ -181,7 +189,7 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
           <div className="mb-4 rounded-lg border border-slate-800 bg-slate-900/20 px-4 py-3">
             <SimilarIncidentsPreview
               similar={similarIncidents}
-              mockEmbeddings={embeddingProvider.name === "mock"}
+              mockEmbeddings={usedMockEmbeddings}
             />
           </div>
           <div className="rounded-lg border border-slate-800 bg-slate-900/20 p-5">

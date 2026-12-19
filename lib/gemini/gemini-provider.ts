@@ -19,6 +19,8 @@ type FetchFn = typeof fetch;
 
 export interface GeminiRetryOptions {
   maxRetries?: number;
+  /** Maximum retries on per-attempt timeout/abort errors (defaults to 1 outside demo mode). */
+  maxTimeoutRetries?: number;
   initialDelayMs?: number;
   maxDelayMs?: number;
   maxServerRetryDelayMs?: number;
@@ -32,6 +34,7 @@ export interface GeminiRetryOptions {
 
 const DEFAULT_RETRY_OPTIONS: Required<Omit<GeminiRetryOptions, "onRetry">> = {
   maxRetries: 2,
+  maxTimeoutRetries: 1,
   initialDelayMs: 250,
   maxDelayMs: 8_000,
   maxServerRetryDelayMs: 10_000,
@@ -95,9 +98,37 @@ function isPermanentZeroQuota(errorText: string): boolean {
   return /\blimit:\s*0\b/i.test(errorText);
 }
 
-function isAbortOrTimeoutError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  return error.name === "AbortError" || error.name === "TimeoutError" || /abort|timed? ?out/i.test(error.message);
+export function getErrorName(error: unknown): string {
+  if (error instanceof Error) return error.name;
+  if (typeof error === "object" && error !== null && "name" in error && typeof error.name === "string") {
+    return error.name;
+  }
+  return "";
+}
+
+export function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error && typeof error.message === "string") {
+    return error.message;
+  }
+  return String(error);
+}
+
+export function isAbortOrTimeoutError(error: unknown): boolean {
+  const name = getErrorName(error);
+  if (name === "AbortError" || name === "TimeoutError") return true;
+  const message = getErrorMessage(error);
+  return /abort|timed? ?out/i.test(message);
+}
+
+function computeBackoffDelayMs(
+  opts: Pick<Required<GeminiRetryOptions>, "initialDelayMs" | "maxDelayMs" | "jitterRatio">,
+  attempt: number,
+  minDelayMs = 0,
+): number {
+  const expDelay = Math.min(opts.maxDelayMs, opts.initialDelayMs * 2 ** attempt);
+  const jitter = Math.round(Math.random() * opts.jitterRatio * expDelay);
+  return Math.max(expDelay + jitter, minDelayMs);
 }
 
 function parseJsonPayload(rawText: string): unknown {
@@ -133,6 +164,7 @@ async function fetchWithRetry(
   const deadlineAt = Date.now() + opts.overallDeadlineMs;
   const timeoutError = () =>
     new Error(`Gemini ${operation} timed out after ${opts.overallDeadlineMs}ms (overall deadline)`);
+  let timeoutRetries = 0;
 
   for (let attempt = 0; attempt <= opts.maxRetries; attempt += 1) {
     const remainingMs = deadlineAt - Date.now();
@@ -141,27 +173,64 @@ async function fetchWithRetry(
       throw timeoutError();
     }
     const attemptTimeoutMs = Math.max(1, Math.min(opts.timeoutMs, remainingMs));
-    const signal =
-      init.signal ??
-      (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" && attemptTimeoutMs > 0
-        ? AbortSignal.timeout(attemptTimeoutMs)
-        : undefined);
+    const timeoutController = !init.signal && attemptTimeoutMs > 0 ? new AbortController() : undefined;
+    const timeoutTimer =
+      timeoutController !== undefined
+        ? setTimeout(() => {
+            timeoutController.abort(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+          }, attemptTimeoutMs)
+        : undefined;
+    const signal = init.signal ?? timeoutController?.signal;
 
     let response: Response;
     try {
-      response = await fetchImpl(url, signal ? { ...init, signal } : init);
+      try {
+        response = await fetchImpl(url, signal ? { ...init, signal } : init);
+      } finally {
+        if (timeoutTimer !== undefined) clearTimeout(timeoutTimer);
+      }
     } catch (error) {
+      const errorMessage = getErrorMessage(error);
+      if (isAbortOrTimeoutError(error)) {
+        const callerAborted = Boolean(init.signal?.aborted);
+        const canRetryTimeout =
+          !callerAborted &&
+          timeoutRetries < opts.maxTimeoutRetries &&
+          attempt < opts.maxRetries &&
+          Date.now() < deadlineAt;
+
+        if (!canRetryTimeout) {
+          console.error(`Gemini ${operation} timed out or aborted: ${errorMessage}`);
+          throw timeoutError();
+        }
+
+        timeoutRetries += 1;
+        const delayMs = computeBackoffDelayMs(opts, attempt);
+        if (Date.now() + delayMs >= deadlineAt) {
+          console.error(`Gemini ${operation} timed out before next retry (deadline ${opts.overallDeadlineMs}ms)`);
+          throw timeoutError();
+        }
+        opts.onRetry?.({
+          attempt: attempt + 1,
+          delayMs,
+          reason: "timeout",
+        });
+        console.warn(
+          `Gemini ${operation} timed out; retrying attempt ${attempt + 1}/${opts.maxRetries} in ${delayMs}ms`,
+        );
+        await opts.sleepImpl(delayMs);
+        continue;
+      }
+
       const isLastAttempt = attempt >= opts.maxRetries || Date.now() >= deadlineAt;
       if (isLastAttempt) {
-        if (Date.now() >= deadlineAt || isAbortOrTimeoutError(error)) {
-          console.error(`Gemini ${operation} timed out or aborted: ${error instanceof Error ? error.message : String(error)}`);
+        if (Date.now() >= deadlineAt) {
+          console.error(`Gemini ${operation} exceeded overall deadline: ${errorMessage}`);
           throw timeoutError();
         }
         throw error;
       }
-      const expDelay = Math.min(opts.maxDelayMs, opts.initialDelayMs * 2 ** attempt);
-      const jitter = Math.round(Math.random() * opts.jitterRatio * expDelay);
-      const delayMs = expDelay + jitter;
+      const delayMs = computeBackoffDelayMs(opts, attempt);
       if (Date.now() + delayMs >= deadlineAt) {
         console.error(`Gemini ${operation} timed out before next retry (deadline ${opts.overallDeadlineMs}ms)`);
         throw timeoutError();
@@ -169,7 +238,7 @@ async function fetchWithRetry(
       opts.onRetry?.({
         attempt: attempt + 1,
         delayMs,
-        reason: error instanceof Error ? error.message : "network error",
+        reason: errorMessage || "network error",
       });
       console.warn(`Gemini ${operation} network error; retrying attempt ${attempt + 1}/${opts.maxRetries} in ${delayMs}ms`);
       await opts.sleepImpl(delayMs);
@@ -191,9 +260,7 @@ async function fetchWithRetry(
       !excessiveServerWait &&
       attempt < opts.maxRetries
     ) {
-      const expDelay = Math.min(opts.maxDelayMs, opts.initialDelayMs * 2 ** attempt);
-      const jitter = Math.round(Math.random() * opts.jitterRatio * expDelay);
-      const delayMs = Math.max(expDelay + jitter, serverDelayMs ?? 0);
+      const delayMs = computeBackoffDelayMs(opts, attempt, serverDelayMs ?? 0);
       if (Date.now() + delayMs >= deadlineAt) {
         console.error(`Gemini ${operation} returned ${response.status} but retry wait exceeds deadline (${opts.overallDeadlineMs}ms)`);
         throw new Error(`Gemini ${operation} failed with status ${response.status} (retry would exceed ${opts.overallDeadlineMs}ms deadline)`);

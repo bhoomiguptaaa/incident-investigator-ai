@@ -87,4 +87,60 @@ describe("demo-mode Gemini quota fallback", () => {
       }),
     ).rejects.toThrow(/429/);
   });
+
+  it("falls back immediately on TimeoutError/AbortError in DEMO_MODE without 3x retries and reuses mock across stages", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.DEMO_MODE = "true";
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValue(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    resetProvidersForTests();
+
+    const provider = getLLMProvider();
+    const candidatesResult = await provider.generateCandidates({
+      incidentSummary: "redis unavailable cache connection error",
+      evidenceCatalog: [
+        {
+          id: "LOG-1",
+          sourceType: "log_event",
+          sourceId: "L1",
+          summary: "redis unavailable cache connection error",
+        },
+      ],
+      maxCandidates: 3,
+    });
+
+    // Zero timeout retries in DEMO_MODE: only 1 live fetch attempt was made.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(provider.name).toBe("mock");
+    expect(provider.fallbackReason).toBe("Gemini timeout — fell back to mock");
+    expect(warnSpy).not.toHaveBeenCalledWith(expect.stringMatching(/network error/i));
+
+    // Subsequent stages in the same investigation reuse the mock fallback immediately.
+    const verifyResult = await provider.verifyCandidate({
+      incidentSummary: "redis unavailable cache connection error",
+      candidate: candidatesResult.candidates[0]!,
+      evidenceCatalog: [
+        {
+          id: "LOG-1",
+          sourceType: "log_event",
+          sourceId: "L1",
+          summary: "redis unavailable cache connection error",
+        },
+      ],
+    });
+    const actionsResult = await provider.generateActions({
+      incidentSummary: "redis unavailable cache connection error",
+      finalRootCause: "redis_unavailable",
+      evidenceCatalog: [],
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(verifyResult.confirmedEvidenceIds).toEqual(["LOG-1"]);
+    expect(actionsResult.actions.length).toBeGreaterThan(0);
+    expect(errSpy).toHaveBeenCalled();
+  });
 });

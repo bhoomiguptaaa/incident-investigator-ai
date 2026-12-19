@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { AnalysisRun, Evidence, Prediction, Recommendation } from "@/lib/types";
 import type { EvidenceCatalogItem } from "@/lib/gemini/types";
 import type {
@@ -33,10 +33,13 @@ interface PartialHypotheses {
   citations: StreamCitation[];
 }
 
+export const INVESTIGATION_CLIENT_TIMEOUT_MS = 45_000;
+
 interface InvestigatePanelProps {
   incidentId: string;
   hasPreviousRun?: boolean;
   groundTruth?: string | null;
+  streamTimeoutMs?: number;
   onExpandedEvidenceChange?: (state: ExpandedEvidenceState) => void;
 }
 
@@ -92,10 +95,18 @@ function Spinner() {
   );
 }
 
+function isClientTimeoutError(error: unknown): boolean {
+  if (error instanceof Error) {
+    return error.name === "TimeoutError" || error.name === "AbortError" || /timed?[ _]?out|ETIMEDOUT|abort/i.test(error.message);
+  }
+  return typeof error === "object" && error !== null && "name" in error && (error.name === "TimeoutError" || error.name === "AbortError");
+}
+
 export function InvestigatePanel({
   incidentId,
   hasPreviousRun = false,
   groundTruth = null,
+  streamTimeoutMs = INVESTIGATION_CLIENT_TIMEOUT_MS,
   onExpandedEvidenceChange,
 }: InvestigatePanelProps) {
   const sharedEvidence = useIncidentEvidence();
@@ -113,6 +124,17 @@ export function InvestigatePanel({
   const [stages, setStages] = useState<StageEntry[]>([]);
   const [failedStep, setFailedStep] = useState<number | null>(null);
   const [partialHypotheses, setPartialHypotheses] = useState<PartialHypotheses | null>(null);
+  const activeControllerRef = useRef<AbortController | null>(null);
+  const unmountedRef = useRef(false);
+
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      activeControllerRef.current?.abort();
+      activeControllerRef.current = null;
+    };
+  }, []);
 
   function showHttpError(httpStatus: number): void {
     if (httpStatus === 429) {
@@ -153,17 +175,41 @@ export function InvestigatePanel({
     setPartialHypotheses(null);
 
     const latestStages: StageEntry[] = [];
+    const controller = new AbortController();
+    activeControllerRef.current = controller;
+    let timedOut = false;
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+        void reader?.cancel().catch(() => {});
+        reject(new DOMException(`Investigation request timed out after ${streamTimeoutMs}ms`, "TimeoutError"));
+      }, streamTimeoutMs);
+    });
+    timeoutPromise.catch(() => {});
+
     try {
-      const response = await fetch(`/api/incidents/${incidentId}/investigate/stream`, { method: "POST" });
+      const response = await Promise.race([
+        fetch(`/api/incidents/${incidentId}/investigate/stream`, {
+          method: "POST",
+          signal: controller.signal,
+        }),
+        timeoutPromise,
+      ]);
       if (!response.ok) {
         showHttpError(response.status);
         return;
       }
       if (!response.body) {
-        throw new Error("Streaming response has no body");
+        // Non-streaming fallback only when the endpoint does not expose a stream body
+        // (e.g., plain JSON proxies/test stubs), never after a timeout or stream failure.
+        await runJsonFallback();
+        return;
       }
 
-      const reader = response.body.getReader();
+      reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
       let sawFinal = false;
@@ -173,6 +219,9 @@ export function InvestigatePanel({
         const trimmed = line.trim();
         if (!trimmed) return;
         const event = JSON.parse(trimmed) as InvestigationStreamEvent;
+        if (event.type === "keepalive") {
+          return;
+        }
         if (event.type === "final") {
           sawFinal = true;
           setResult(event.report);
@@ -196,7 +245,7 @@ export function InvestigatePanel({
       };
 
       while (true) {
-        const { value, done } = await reader.read();
+        const { value, done } = await Promise.race([reader.read(), timeoutPromise]);
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
         let newlineIndex = buffer.indexOf("\n");
@@ -215,15 +264,19 @@ export function InvestigatePanel({
       }
       if (sawError) return;
       throw new Error("Stream ended before the final report");
-    } catch {
-      // Graceful fallback: if streaming failed before an explicit error event,
-      // retry with the existing non-streaming JSON endpoint.
-      try {
-        await runJsonFallback();
-      } catch {
-        setError("Network error while contacting the investigation pipeline. Check your connection and try again.");
-        setFailedStep(activeProgressStep(latestStages));
-        setStatus("error");
+    } catch (err) {
+      if (unmountedRef.current) return;
+      setError(
+        timedOut || isClientTimeoutError(err)
+          ? "The investigation timed out before completing. Please try again in a moment."
+          : "Network error while contacting the investigation pipeline. Check your connection and try again.",
+      );
+      setFailedStep(activeProgressStep(latestStages));
+      setStatus("error");
+    } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+      if (activeControllerRef.current === controller) {
+        activeControllerRef.current = null;
       }
     }
   }

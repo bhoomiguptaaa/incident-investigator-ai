@@ -1,20 +1,22 @@
 import Link from "next/link";
+import { isDemoMode } from "@/lib/config/demo-mode";
 import type { SimilarIncident } from "@/lib/retrieval/similar-incidents";
 
 export function SimilarIncidentsPreview({
   similar,
-  mockEmbeddings = false,
+  mockEmbeddings,
 }: {
   similar: SimilarIncident[];
   mockEmbeddings?: boolean;
 }) {
+  const showMockTag = mockEmbeddings ?? isDemoMode();
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
           Similar historical incidents
         </h3>
-        {mockEmbeddings ? (
+        {showMockTag ? (
           <span
             title="Similarity scores come from the deterministic mock embedding provider, not live Gemini embeddings."
             className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-200"
