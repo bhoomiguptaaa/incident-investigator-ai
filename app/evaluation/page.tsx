@@ -1,4 +1,14 @@
 import { readEvaluationReport, type EvaluationReport } from "@/lib/evaluation/report";
+import {
+  describeReportProvider,
+  getAblationCaptions,
+  getDatasetScopeNote,
+  getFailureRateContext,
+  getLatencyContext,
+  getModelHeadline,
+  getModelSelectionNote,
+} from "@/lib/evaluation/insights";
+import { formatUtcDateTime } from "@/lib/format/date";
 import { StatCard } from "@/components/StatCard";
 import { PairedBarChart } from "@/components/PairedBarChart";
 import { AccuracyBarChart } from "@/components/AccuracyBarChart";
@@ -26,12 +36,14 @@ function SummaryComparisonChart({
   after,
   beforeLabel,
   afterLabel,
+  caption,
 }: {
   title: string;
   before: EvaluationSummary;
   after: EvaluationSummary;
   beforeLabel: string;
   afterLabel: string;
+  caption: string;
 }) {
   const data = [
     { metric: "Top-1 acc.", before: before.top1Accuracy, after: after.top1Accuracy },
@@ -43,6 +55,7 @@ function SummaryComparisonChart({
     <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
       <h3 className="text-sm font-semibold text-slate-200">{title}</h3>
       <PairedBarChart data={data} beforeLabel={beforeLabel} afterLabel={afterLabel} />
+      <p className="mt-2 text-xs leading-relaxed text-slate-400">{caption}</p>
     </div>
   );
 }
@@ -65,6 +78,9 @@ export default function EvaluationPage() {
   }
 
   const { primary, ablations } = report;
+  const provider = describeReportProvider(report);
+  const headline = getModelHeadline(report);
+  const captions = getAblationCaptions(report);
 
   const topKData = [
     { metric: "Top-1 accuracy", value: primary.top1Accuracy },
@@ -79,9 +95,22 @@ export default function EvaluationPage() {
         <p className="mt-1 text-sm text-slate-400">
           {report.model} · {report.embeddingModel} embeddings · {report.datasetSize} incidents ({report.splitCounts.dev}{" "}
           dev / {report.splitCounts.validation} validation / {report.splitCounts.test} test) · generated{" "}
-          {new Date(report.generatedAt).toLocaleString()}
+          {formatUtcDateTime(report.generatedAt)}
+        </p>
+        <p className="mt-2 inline-flex items-center gap-2 rounded-full border border-sky-500/40 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-200">
+          {provider.label}
         </p>
       </div>
+
+      <div className="rounded-lg border border-slate-800 bg-slate-900/40 px-4 py-3 text-xs text-slate-400">
+        {provider.note} {getDatasetScopeNote(report)}
+      </div>
+
+      {!headline.sameModel ? (
+        <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-100">
+          {getModelSelectionNote(report)}
+        </div>
+      ) : null}
 
       {report.notes.length > 0 ? (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
@@ -89,15 +118,35 @@ export default function EvaluationPage() {
         </div>
       ) : null}
 
-      <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <StatCard label="Top-1 accuracy" value={pct(primary.top1Accuracy)} hint={`n=${primary.caseCount} test cases`} />
-        <StatCard label="Top-3 accuracy" value={pct(primary.top3Accuracy)} />
-        <StatCard label="Evidence recall@5" value={pct(primary.evidenceRecallAt5)} />
-        <StatCard label="Unsupported evidence rate" value={pct(primary.unsupportedEvidenceRate)} />
-        <StatCard label="Latency P50" value={ms(primary.latencyP50Ms)} />
-        <StatCard label="Latency P95" value={ms(primary.latencyP95Ms)} />
-        <StatCard label="Requests / investigation" value={primary.averageRequestsPerInvestigation.toFixed(1)} />
-        <StatCard label="Failure rate" value={pct(primary.failureRate)} />
+      <section>
+        <h2 className="mb-3 text-sm font-semibold text-slate-200">
+          Primary ablation arm: {report.model}
+        </h2>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <StatCard
+            label="Top-1 accuracy"
+            value={pct(primary.top1Accuracy)}
+            hint={`n=${primary.caseCount} test cases · ${report.model}`}
+          />
+          <StatCard label="Top-3 accuracy" value={pct(primary.top3Accuracy)} />
+          <StatCard label="Evidence recall@5" value={pct(primary.evidenceRecallAt5)} />
+          <StatCard label="Unsupported evidence rate" value={pct(primary.unsupportedEvidenceRate)} />
+          <StatCard label="Latency P50" value={ms(primary.latencyP50Ms)} />
+          <StatCard label="Latency P95" value={ms(primary.latencyP95Ms)} />
+          <StatCard label="Requests / investigation" value={primary.averageRequestsPerInvestigation.toFixed(1)} />
+          <StatCard label="Failure rate" value={pct(primary.failureRate)} hint={`${Math.round(primary.failureRate * primary.caseCount)} failed of ${primary.caseCount}`} />
+        </div>
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-100">
+          <p className="font-semibold uppercase tracking-wide text-amber-300">Failure rate context</p>
+          <p className="mt-1">{getFailureRateContext(report)}</p>
+        </div>
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-100">
+          <p className="font-semibold uppercase tracking-wide text-amber-300">P95 latency context</p>
+          <p className="mt-1">{getLatencyContext(report)}</p>
+        </div>
       </section>
 
       <section className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
@@ -124,7 +173,14 @@ export default function EvaluationPage() {
               <tbody className="divide-y divide-slate-800/60">
                 {report.benchmarks.map((entry) => (
                   <tr key={entry.id}>
-                    <td className="py-2 pr-4 font-medium text-slate-100">{entry.label}</td>
+                    <td className="py-2 pr-4 font-medium text-slate-100">
+                      {entry.label}
+                      {entry.id === report.model ? (
+                        <span className="ml-1.5 text-slate-500">(primary ablation arm)</span>
+                      ) : entry.id === headline.topModel && !headline.sameModel ? (
+                        <span className="ml-1.5 text-emerald-400">(top accuracy)</span>
+                      ) : null}
+                    </td>
                     <td className="py-2 pr-4 text-right">{pct(entry.summary.top1Accuracy)}</td>
                     <td className="py-2 pr-4 text-right">{pct(entry.summary.top3Accuracy)}</td>
                     <td className="py-2 pr-4 text-right">{pct(entry.summary.evidenceRecallAt5)}</td>
@@ -152,6 +208,7 @@ export default function EvaluationPage() {
           after={ablations.a_retrieval_vs_no_retrieval.withRetrieval}
           beforeLabel="No retrieval"
           afterLabel="With retrieval"
+          caption={captions.a}
         />
 
         <SummaryComparisonChart
@@ -160,6 +217,7 @@ export default function EvaluationPage() {
           after={ablations.b_history_vs_no_history.withHistory}
           beforeLabel="No history"
           afterLabel="With history"
+          caption={captions.b}
         />
 
         <div className="grid gap-6 sm:grid-cols-2">
@@ -177,6 +235,7 @@ export default function EvaluationPage() {
               beforeLabel="Model score"
               afterLabel="Ranking score"
             />
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">{captions.c}</p>
           </div>
 
           <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
@@ -193,6 +252,7 @@ export default function EvaluationPage() {
               beforeLabel="Vector only"
               afterLabel="Hybrid"
             />
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">{captions.d}</p>
           </div>
         </div>
       </section>

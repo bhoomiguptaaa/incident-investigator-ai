@@ -69,6 +69,11 @@ export function computeObservabilitySummary(metrics: InvestigationMetric[]): Obs
   };
 }
 
+/** True when any row came from the deterministic mock provider (not live Gemini). */
+export function hasMockModelRuns(metrics: InvestigationMetric[]): boolean {
+  return metrics.some((metric) => metric.model.toLowerCase().includes("mock"));
+}
+
 /** Most recent metrics first, capped to `limit`. */
 export function recentInvestigationMetrics(metrics: InvestigationMetric[], limit = 25): InvestigationMetric[] {
   return [...metrics]

@@ -8,13 +8,10 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Timeline } from "@/components/Timeline";
 import { InvestigatePanel } from "@/components/InvestigatePanel";
 import { PreviousInvestigation } from "@/components/PreviousInvestigation";
+import { formatUtcDateTime } from "@/lib/format/date";
+import type { Evidence, Prediction, Recommendation } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-}
 
 export default async function IncidentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -33,13 +30,18 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
   const timeline = buildTimeline(logEvents, metricEvents);
 
   const latestRun = await repository.getLatestAnalysisRun(incident.id);
-  const [previousPredictions, previousRecommendations] =
-    latestRun && latestRun.status === "succeeded"
-      ? await Promise.all([
-          repository.getPredictionsForRun(latestRun.id),
-          repository.getRecommendationsForRun(latestRun.id),
-        ])
-      : [[], []];
+  let previousPredictions: Prediction[] = [];
+  let previousRecommendations: Recommendation[] = [];
+  let previousEvidence: Evidence[] = [];
+  if (latestRun && latestRun.status === "succeeded") {
+    previousPredictions = await repository.getPredictionsForRun(latestRun.id);
+    const [recommendations, ...evidenceLists] = await Promise.all([
+      repository.getRecommendationsForRun(latestRun.id),
+      ...previousPredictions.map((prediction) => repository.getEvidenceForPrediction(prediction.id)),
+    ]);
+    previousRecommendations = recommendations;
+    previousEvidence = evidenceLists.flat();
+  }
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10">
@@ -62,11 +64,11 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
           <div className="text-xs uppercase tracking-wide text-slate-400">Started</div>
-          <div className="mt-1 text-sm text-slate-100">{formatDate(incident.startedAt)}</div>
+          <div className="mt-1 text-sm text-slate-100">{formatUtcDateTime(incident.startedAt)}</div>
         </div>
         <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
           <div className="text-xs uppercase tracking-wide text-slate-400">Resolved</div>
-          <div className="mt-1 text-sm text-slate-100">{formatDate(incident.resolvedAt)}</div>
+          <div className="mt-1 text-sm text-slate-100">{formatUtcDateTime(incident.resolvedAt)}</div>
         </div>
         <div className="col-span-2 rounded-lg border border-slate-800 bg-slate-900/40 p-4">
           <div className="text-xs uppercase tracking-wide text-slate-400">Affected services</div>
@@ -109,6 +111,7 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
               analysisRun={latestRun}
               predictions={previousPredictions}
               recommendations={previousRecommendations}
+              evidence={previousEvidence}
             />
           ) : null}
           <InvestigatePanel incidentId={incident.id} />
