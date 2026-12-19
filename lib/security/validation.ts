@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_REQUIREMENTS_TEXT,
+  isStrongPassword,
+} from "@/lib/auth/password-policy";
 import { LOG_LEVELS, SEVERITIES, type Severity } from "@/lib/types";
 
 export const incidentIdSchema = z.string().min(1).max(64);
@@ -48,9 +54,15 @@ export const feedbackRequestSchema = z.object({
   rating: z.number().int().min(1).max(5).nullable().optional().default(null),
 });
 
+export const signupPasswordSchema = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, PASSWORD_REQUIREMENTS_TEXT)
+  .max(PASSWORD_MAX_LENGTH, PASSWORD_REQUIREMENTS_TEXT)
+  .refine(isStrongPassword, { message: PASSWORD_REQUIREMENTS_TEXT });
+
 export const authCredentialsSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(8).max(200),
+  password: signupPasswordSchema,
 });
 
 // Login intentionally doesn't reuse authCredentialsSchema's min(8): a

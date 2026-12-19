@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthProviderForRequest } from "@/lib/auth/request-context";
 import { consumeRateLimit, getRateLimiter, rateLimitResponseHeaders } from "@/lib/security/rate-limit";
 import { authCredentialsSchema } from "@/lib/security/validation";
+import { PASSWORD_REQUIREMENTS_TEXT } from "@/lib/auth/password-policy";
 import { withRequestLog } from "@/lib/observability/request-log";
 
 function applyCookies(response: NextResponse, cookies: string[]): NextResponse {
@@ -29,7 +30,10 @@ export const POST = withRequestLog("auth.signup", async (request: Request) => {
   }
   const parsed = authCredentialsSchema.safeParse(parsedJson);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Enter a valid email and a password of at least 8 characters." }, { status: 400 });
+    return NextResponse.json(
+      { error: `Enter a valid email and a strong password. ${PASSWORD_REQUIREMENTS_TEXT}` },
+      { status: 400 },
+    );
   }
 
   const { provider, takeSetCookieHeaders } = getAuthProviderForRequest(request);
