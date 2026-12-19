@@ -1,6 +1,11 @@
 import { getRepository } from "@/lib/db/index";
-import { computeObservabilitySummary, recentInvestigationMetrics } from "@/lib/observability/metrics";
+import {
+  computeObservabilitySummary,
+  hasMockModelRuns,
+  recentInvestigationMetrics,
+} from "@/lib/observability/metrics";
 import { StatCard } from "@/components/StatCard";
+import { formatUtcDateTime } from "@/lib/format/date";
 import type { InvestigationMetric } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -18,10 +23,6 @@ function usd(value: number): string {
   return `$${value.toFixed(5)}`;
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-}
-
 export default async function ObservabilityPage() {
   let metrics: InvestigationMetric[] = [];
   let loadError: string | null = null;
@@ -35,6 +36,7 @@ export default async function ObservabilityPage() {
   }
   const summary = computeObservabilitySummary(metrics);
   const recent = recentInvestigationMetrics(metrics, 25);
+  const mockData = hasMockModelRuns(recent);
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10">
@@ -63,6 +65,9 @@ export default async function ObservabilityPage() {
           label="Latency P50 / P95"
           value={`${ms(summary.latencyP50Ms)} / ${ms(summary.latencyP95Ms)}`}
         />
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <StatCard
           label="Average tokens / investigation"
           value={Math.round(summary.averageTotalTokens).toLocaleString("en-US")}
@@ -77,6 +82,20 @@ export default async function ObservabilityPage() {
 
       <section className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
         <h2 className="text-sm font-semibold text-slate-200">Recent investigation logs</h2>
+        {mockData ? (
+          <div
+            role="note"
+            className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"
+          >
+            <p className="font-semibold">Mock provider — simulated tokens/cost</p>
+            <p className="mt-1 text-xs text-amber-200/80">
+              Rows with model <code className="rounded bg-amber-500/15 px-1">mock</code> come from the
+              deterministic mock provider (pre-seeded demo runs or a run without <code>GEMINI_API_KEY</code>).
+              Their token counts, latency, and estimated cost are simulated for the pipeline demo, not real
+              Gemini usage or billing.
+            </p>
+          </div>
+        ) : null}
         {recent.length === 0 ? (
           <p className="mt-3 text-sm text-slate-500">
             No investigations have been recorded yet. Run an investigation from an incident page or send an alert
@@ -101,7 +120,7 @@ export default async function ObservabilityPage() {
               <tbody className="divide-y divide-slate-800/60">
                 {recent.map((metric) => (
                   <tr key={metric.id}>
-                    <td className="whitespace-nowrap py-2 pr-4">{formatDate(metric.createdAt)}</td>
+                    <td className="whitespace-nowrap py-2 pr-4">{formatUtcDateTime(metric.createdAt)}</td>
                     <td className="py-2 pr-4 font-mono text-slate-400">{metric.incidentId}</td>
                     <td className="py-2 pr-4">
                       <span className="text-slate-200">{metric.model}</span>

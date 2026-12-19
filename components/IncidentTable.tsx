@@ -2,13 +2,7 @@ import Link from "next/link";
 import type { Incident } from "@/lib/types";
 import { SeverityBadge } from "@/components/SeverityBadge";
 import { StatusBadge } from "@/components/StatusBadge";
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
+import { formatUtcDateTime } from "@/lib/format/date";
 
 export function IncidentTable({ incidents }: { incidents: Incident[] }) {
   if (incidents.length === 0) {
@@ -52,7 +46,7 @@ export function IncidentTable({ incidents }: { incidents: Incident[] }) {
               <td className="px-4 py-3">
                 <StatusBadge status={incident.status} />
               </td>
-              <td className="px-4 py-3 whitespace-nowrap text-slate-300">{formatDate(incident.startedAt)}</td>
+              <td className="px-4 py-3 whitespace-nowrap text-slate-300">{formatUtcDateTime(incident.startedAt)}</td>
               <td className="px-4 py-3 text-slate-400">
                 {incident.affectedServices.length > 0 ? incident.affectedServices.join(", ") : "—"}
               </td>

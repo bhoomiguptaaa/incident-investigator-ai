@@ -1,4 +1,5 @@
 import type { TimelineEntry } from "@/lib/investigation/timeline";
+import { formatUtcDateTime } from "@/lib/format/date";
 
 const LEVEL_STYLES: Record<string, string> = {
   debug: "text-slate-500",
@@ -7,13 +8,6 @@ const LEVEL_STYLES: Record<string, string> = {
   error: "text-red-400",
   fatal: "text-red-300",
 };
-
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: "short",
-    timeStyle: "medium",
-  });
-}
 
 export function Timeline({ entries }: { entries: TimelineEntry[] }) {
   if (entries.length === 0) {
@@ -27,7 +21,7 @@ export function Timeline({ entries }: { entries: TimelineEntry[] }) {
           key={`${entry.kind}-${entry.timestamp}-${index}`}
           className="flex items-start gap-3 rounded-md border border-slate-800/70 bg-slate-900/30 px-3 py-2 text-sm"
         >
-          <span className="mt-0.5 shrink-0 font-mono text-xs text-slate-500">{formatTime(entry.timestamp)}</span>
+          <span className="mt-0.5 shrink-0 font-mono text-xs text-slate-500">{formatUtcDateTime(entry.timestamp, { dateStyle: "short", timeStyle: "medium" })}</span>
           <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-xs font-medium text-slate-300">
             {entry.service}
           </span>

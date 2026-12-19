@@ -90,6 +90,10 @@ export interface Evidence {
   sourceType: EvidenceSourceType;
   sourceId: string;
   supportType: EvidenceSupportType;
+  /** Human-readable evidence summary captured at investigation time (persisted). */
+  summary?: string;
+  /** Retrieval similarity for document/incident evidence, when available. */
+  similarity?: number;
 }
 
 export interface Recommendation {

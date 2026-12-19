@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, vi } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { NavBar } from "@/components/NavBar";
 
@@ -11,9 +11,15 @@ import { getCurrentUser } from "@/lib/auth/server-component-context";
 // SignOutButton (rendered when signed in) calls next/navigation's
 // useRouter(), which throws outside an app router context -- mock it the
 // same way LoginForm.test.tsx/SignupForm.test.tsx do.
+const mockUsePathname = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => mockUsePathname(),
 }));
+
+beforeEach(() => {
+  mockUsePathname.mockReturnValue("/");
+});
 
 afterEach(() => {
   cleanup();
@@ -25,6 +31,23 @@ describe("NavBar", () => {
     vi.mocked(getCurrentUser).mockResolvedValue(null);
     render(await NavBar());
     expect(screen.getByRole("link", { name: "Log in" })).toBeTruthy();
+  });
+
+  it("marks the current route with aria-current=page", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null);
+    mockUsePathname.mockReturnValue("/observability");
+    render(await NavBar());
+    const active = screen.getByRole("link", { name: "Observability" });
+    expect(active.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "About" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("treats incident detail pages as under the Incidents nav link, not Upload", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: "U1", email: "a@example.com" });
+    mockUsePathname.mockReturnValue("/incidents/INC-0001");
+    render(await NavBar());
+    expect(screen.getByRole("link", { name: "Incidents" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Upload" }).getAttribute("aria-current")).toBeNull();
   });
 
   it("shows the user's email and a Sign out button when signed in", async () => {

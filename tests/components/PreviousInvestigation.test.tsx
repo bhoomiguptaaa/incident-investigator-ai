@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { PreviousInvestigation } from "@/components/PreviousInvestigation";
-import type { AnalysisRun, Prediction, Recommendation } from "@/lib/types";
+import type { AnalysisRun, Evidence, Prediction, Recommendation } from "@/lib/types";
 
 afterEach(cleanup);
 
@@ -40,10 +40,44 @@ describe("PreviousInvestigation", () => {
     expect(text).toBeTruthy();
   });
 
-  it("shows the model name and never fabricates evidence detail it doesn't have", () => {
+  it("renders persisted evidence summaries and similarity after a reload", () => {
+    const evidence: Evidence[] = [
+      {
+        id: "E1",
+        predictionId: "P2",
+        sourceType: "document",
+        sourceId: "DOC-1",
+        supportType: "supporting",
+        summary: "Connection pool runbook",
+        similarity: 0.87,
+      },
+      {
+        id: "E2",
+        predictionId: "P2",
+        sourceType: "log_event",
+        sourceId: "LOG-1",
+        supportType: "contradicting",
+        summary: "redis cache hit ratio normal",
+      },
+    ];
+    render(
+      <PreviousInvestigation
+        analysisRun={analysisRun}
+        predictions={predictions}
+        recommendations={recommendations}
+        evidence={evidence}
+      />,
+    );
+    expect(screen.getByText(/mock/)).toBeTruthy();
+    expect(screen.getByText("Connection pool runbook")).toBeTruthy();
+    expect(screen.getByText(/87% match/)).toBeTruthy();
+    expect(screen.getByText("redis cache hit ratio normal")).toBeTruthy();
+  });
+
+  it("shows the model name and the older-run note when a run has no persisted evidence rows", () => {
     render(<PreviousInvestigation analysisRun={analysisRun} predictions={predictions} recommendations={recommendations} />);
     expect(screen.getByText(/mock/)).toBeTruthy();
-    expect(screen.getByText(/Evidence detail isn't retained between runs/)).toBeTruthy();
+    expect(screen.getAllByText(/No persisted evidence rows for this prediction/).length).toBe(2);
   });
 
   it("omits the recommendations section entirely when there are none", () => {
