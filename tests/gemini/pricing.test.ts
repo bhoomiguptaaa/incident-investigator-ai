@@ -33,6 +33,31 @@ describe("Gemini token cost estimation", () => {
     expect(cost).toBeCloseTo(0.25 + 1.5, 6);
   });
 
+  it("reproduces the committed per-investigation estimates for both Gemini arms", () => {
+    const flashLite = estimateTokenCostUsd("gemini-3.1-flash-lite", {
+      promptTokens: 17442.9375,
+      completionTokens: 424.5,
+      thinkingTokens: 0,
+      totalTokens: 17867.4375,
+    });
+    const flash = estimateTokenCostUsd("gemini-2.5-flash", {
+      promptTokens: 18191.25,
+      completionTokens: 367.6875,
+      thinkingTokens: 0,
+      totalTokens: 18558.9375,
+    });
+    expect(flashLite).toBeCloseTo(0.004997484375, 10);
+    expect(flash).toBeCloseTo(0.0029493, 7);
+    expect(flashLite).toBeGreaterThan(flash);
+  });
+
+  it("prices the reported gemini-3.5-flash-lite backend separately from the gemini-2.5-flash request key", () => {
+    expect(getModelPricing("gemini-2.5-flash")?.inputPer1MTokensUsd).toBe(0.15);
+    expect(getModelPricing("gemini-2.5-flash")?.outputPer1MTokensUsd).toBe(0.6);
+    expect(getModelPricing("gemini-3.5-flash-lite")?.inputPer1MTokensUsd).toBe(0.3);
+    expect(getModelPricing("gemini-3.5-flash-lite")?.outputPer1MTokensUsd).toBe(2.5);
+  });
+
   it("returns zero cost for mock, heuristic-baseline, and unknown models", () => {
     expect(getModelPricing("heuristic-baseline")?.inputPer1MTokensUsd).toBe(0);
     expect(

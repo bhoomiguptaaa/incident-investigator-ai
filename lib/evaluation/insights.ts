@@ -1,4 +1,5 @@
 import type { EvaluationBenchmarkEntry, EvaluationReport } from "@/lib/evaluation/report";
+import { estimateTokenCostUsd, getModelPricing } from "@/lib/gemini/pricing";
 
 type Summary = EvaluationReport["primary"];
 
@@ -33,6 +34,29 @@ function retryInfo(report: EvaluationReport, model: string): { retries: number; 
     retries: entry?.rateLimitRetries ?? 0,
     waitSeconds: Math.round((entry?.totalRetryWaitMs ?? 0) / 1000),
   };
+}
+
+function formatWaitMs(ms: number): string {
+  return ms.toLocaleString("en-US");
+}
+
+/** Reports retry counts and total retry wait for every LLM arm in the report. */
+function describeRetryArms(report: EvaluationReport): string {
+  const entries = (report.benchmarks ?? []).filter((entry) => entry.kind === "llm");
+  if (entries.length === 0) {
+    return "no per-model retry data is present in this report";
+  }
+  return entries
+    .map((entry) => {
+      const retries = entry.rateLimitRetries ?? 0;
+      const waitMs = entry.totalRetryWaitMs ?? 0;
+      const waitSeconds = Math.round(waitMs / 1000);
+      return (
+        `${entry.model}: ${retries} rate-limit retries totaling ` +
+        `${formatWaitMs(waitMs)} ms (${waitSeconds}s wait)`
+      );
+    })
+    .join("; ");
 }
 
 export interface ReportProviderInfo {
@@ -118,6 +142,26 @@ export function getModelHeadline(report: EvaluationReport): ModelHeadline {
   };
 }
 
+/** Notes when the top model's resolved backend differs from its requested id. */
+function getResolvedBackendNote(headline: ModelHeadline): string {
+  const entry = headline.topEntry;
+  const resolved = entry?.resolvedModelVersions?.[0];
+  if (!entry || !resolved || resolved === headline.topModel || !getModelPricing(resolved)) {
+    return "";
+  }
+  const repriced = estimateTokenCostUsd(resolved, {
+    promptTokens: headline.topSummary.averagePromptTokensPerInvestigation ?? 0,
+    completionTokens: headline.topSummary.averageCompletionTokensPerInvestigation ?? 0,
+    thinkingTokens: headline.topSummary.averageThinkingTokensPerInvestigation ?? 0,
+    totalTokens: headline.topSummary.averageTotalTokensPerInvestigation ?? 0,
+  });
+  return (
+    ` Note: ${headline.topModel} resolved to ${resolved} in this run; re-pricing its average tokens at the ` +
+    `configured ${resolved} rates in lib/gemini/pricing.ts yields ${usd(repriced)}/investigation ` +
+    `rather than the reported ${usd(headline.topSummary.estimatedCostPerInvestigationUsd)}.`
+  );
+}
+
 /** Candid one-paragraph explanation of which model is headlined and why. */
 export function getModelSelectionNote(report: EvaluationReport): string {
   const headline = getModelHeadline(report);
@@ -134,12 +178,15 @@ export function getModelSelectionNote(report: EvaluationReport): string {
     `Top-accuracy model: ${headline.topModel} — ${pct(headline.topSummary.top1Accuracy)} Top-1, ` +
     `${pct(headline.topSummary.top3Accuracy)} Top-3, ${pct(headline.topSummary.evidenceRecallAt5)} evidence recall@5, ` +
     `${pct(headline.topSummary.failureRate)} failure rate (${topRetries.retries} rate-limit retries, ${topRetries.waitSeconds}s total wait). ` +
-    `Primary ablation arm (cost/quota-optimized option): ${headline.primaryModel} — ` +
+    `Primary ablation arm (higher/separate free-tier quota target): ${headline.primaryModel} — ` +
     `${pct(headline.primarySummary.top1Accuracy)} Top-1, ${pct(headline.primarySummary.top3Accuracy)} Top-3, ` +
     `${pct(headline.primarySummary.failureRate)} failure rate (${primaryRetries.retries} rate-limit retries, ${primaryRetries.waitSeconds}s total wait). ` +
-    `Tradeoff: the flash-lite arm targets lower free-tier quota, but in this run it scored lower and its estimated ` +
-    `cost per investigation was ${usd(headline.primarySummary.estimatedCostPerInvestigationUsd)} vs ` +
-    `${usd(headline.topSummary.estimatedCostPerInvestigationUsd)} for ${headline.topModel}.`
+    `Tradeoff: the flash-lite arm targets a higher/separate free-tier quota as the primary ablation arm, ` +
+    `but in this run it scored lower and its estimated cost per investigation was ` +
+    `${usd(headline.primarySummary.estimatedCostPerInvestigationUsd)} vs ` +
+    `${usd(headline.topSummary.estimatedCostPerInvestigationUsd)} for ${headline.topModel}. ` +
+    `Cost figures are estimates from measured token counts at the rates configured in lib/gemini/pricing.ts.` +
+    getResolvedBackendNote(headline)
   );
 }
 
@@ -203,11 +250,10 @@ export function getAblationCaptions(report: EvaluationReport): AblationCaptions 
 export function getFailureRateContext(report: EvaluationReport): string {
   const n = report.primary.caseCount;
   const failed = casesFor(report.primary.failureRate, n);
-  const { retries, waitSeconds } = retryInfo(report, report.model);
   return (
     `${failed} of ${n} cases failed (${pct(report.primary.failureRate)}) in the primary ${report.model} run. ` +
     'FAILURE_ANALYSIS.md attributes these to JSON schema failures ("Invalid input: expected object, received array"); ' +
-    `the run also recorded ${retries} rate-limit retries totaling ${waitSeconds}s. ` +
+    `rate-limit retries across Gemini arms: ${describeRetryArms(report)}. ` +
     "Failed cases count as wrong in the accuracy numbers above; see FAILURE_ANALYSIS.md for the non-failed subset."
   );
 }
@@ -216,11 +262,10 @@ export function getFailureRateContext(report: EvaluationReport): string {
 export function getLatencyContext(report: EvaluationReport): string {
   const p95Seconds = (report.primary.latencyP95Ms / 1000).toFixed(1);
   const p50Seconds = (report.primary.latencyP50Ms / 1000).toFixed(1);
-  const { retries, waitSeconds } = retryInfo(report, report.model);
   return (
     `P95 latency is ${p95Seconds}s (P50 ${p50Seconds}s). That P95 sits close to the 60s Vercel maxDuration ` +
-    `limit exported by the investigate routes, and the run recorded ${retries} rate-limit retries totaling ` +
-    `${waitSeconds}s of wait; model latency plus retry overhead can hit the function timeout.`
+    `limit exported by the investigate routes. Rate-limit retries across Gemini arms: ${describeRetryArms(report)}. ` +
+    `Model latency plus retry overhead can hit the function timeout.`
   );
 }
 
@@ -330,6 +375,7 @@ export function getModelTradeoff(report: EvaluationReport): ModelTradeoffSummary
     null;
   const note =
     `Model tradeoff from the committed report — ${describeTradeoffRow("Flash", flash)}; ` +
-    `${describeTradeoffRow("Flash-lite", flashLite)}; ${describeTradeoffRow("Heuristic", heuristic)}.`;
+    `${describeTradeoffRow("Flash-lite", flashLite)}; ${describeTradeoffRow("Heuristic", heuristic)}. ` +
+    "Cost figures are estimates from measured token counts at the rates configured in lib/gemini/pricing.ts."
   return { rows, flash, flashLite, heuristic, note };
 }
