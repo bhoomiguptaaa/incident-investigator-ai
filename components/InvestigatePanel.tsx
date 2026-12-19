@@ -8,6 +8,8 @@ import type {
   StreamHypothesis,
   InvestigationStreamEvent,
 } from "@/lib/investigation/stream-events";
+import { RootCauseView, type ExpandedEvidenceState } from "@/components/RootCauseView";
+import { ProviderBadge } from "@/components/ProviderBadge";
 
 interface InvestigateResponse {
   analysisRun: AnalysisRun;
@@ -29,41 +31,14 @@ interface PartialHypotheses {
   citations: StreamCitation[];
 }
 
-function catalogKey(sourceType: string, sourceId: string): string {
-  return `${sourceType}:${sourceId}`;
+interface InvestigatePanelProps {
+  incidentId: string;
+  hasPreviousRun?: boolean;
+  groundTruth?: string | null;
+  onExpandedEvidenceChange?: (state: ExpandedEvidenceState) => void;
 }
 
-function EvidenceList({
-  evidence,
-  catalogByKey,
-  supportType,
-}: {
-  evidence: Evidence[];
-  catalogByKey: Map<string, EvidenceCatalogItem>;
-  supportType: "supporting" | "contradicting";
-}) {
-  const filtered = evidence.filter((item) => item.supportType === supportType);
-  if (filtered.length === 0) {
-    return <p className="text-xs text-slate-500">None cited.</p>;
-  }
-
-  return (
-    <ul className="flex flex-col gap-1.5">
-      {filtered.map((item) => {
-        const catalogItem = catalogByKey.get(catalogKey(item.sourceType, item.sourceId));
-        return (
-          <li key={item.id} className="rounded border border-slate-800/70 bg-slate-950/40 px-2.5 py-1.5 text-xs">
-            <span className="mr-1.5 font-mono text-slate-500">{catalogItem?.id ?? item.sourceId}</span>
-            <span className="text-slate-300">{catalogItem?.summary ?? "(evidence detail unavailable)"}</span>
-            {typeof catalogItem?.similarity === "number" ? (
-              <span className="ml-1.5 text-slate-600">({(catalogItem.similarity * 100).toFixed(0)}% match)</span>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
+const PROGRESS_STEPS = ["Retrieving runbooks", "Ranking causes", "Verifying evidence"] as const;
 
 function stageEntryFromEvent(event: InvestigationStreamEvent): StageEntry | null {
   if (event.type === "telemetry") {
@@ -91,7 +66,36 @@ function stageEntryFromEvent(event: InvestigationStreamEvent): StageEntry | null
   return null;
 }
 
-export function InvestigatePanel({ incidentId }: { incidentId: string }) {
+function activeProgressStep(stages: StageEntry[]): number {
+  if (stages.some((stage) => stage.type === "hypotheses")) return 2;
+  if (stages.some((stage) => stage.type === "context")) return 1;
+  return 0;
+}
+
+function Spinner() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="h-4 w-4 animate-spin"
+      viewBox="0 0 24 24"
+      fill="none"
+    >
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+      <path
+        className="opacity-90"
+        fill="currentColor"
+        d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z"
+      />
+    </svg>
+  );
+}
+
+export function InvestigatePanel({
+  incidentId,
+  hasPreviousRun = false,
+  groundTruth = null,
+  onExpandedEvidenceChange,
+}: InvestigatePanelProps) {
   const [status, setStatus] = useState<"idle" | "loading" | "error" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<InvestigateResponse | null>(null);
@@ -203,49 +207,28 @@ export function InvestigatePanel({ incidentId }: { incidentId: string }) {
     }
   }
 
-  const catalogByKey = new Map<string, EvidenceCatalogItem>();
-  if (result) {
-    for (const item of result.evidenceCatalog) {
-      catalogByKey.set(catalogKey(item.sourceType, item.sourceId), item);
-    }
-  }
-
-  const evidenceByPrediction = new Map<string, Evidence[]>();
-  if (result) {
-    for (const item of result.evidence) {
-      const list = evidenceByPrediction.get(item.predictionId) ?? [];
-      list.push(item);
-      evidenceByPrediction.set(item.predictionId, list);
-    }
-  }
-
-  const sortedPredictions = result ? [...result.predictions].sort((a, b) => a.rank - b.rank) : [];
-  const sortedRecommendations = result
-    ? [...result.recommendations].sort((a, b) => a.priority - b.priority)
-    : [];
+  const revealInvestigate = status === "done" || hasPreviousRun;
+  const stepIndex = status === "done" ? PROGRESS_STEPS.length : activeProgressStep(stages);
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
+          id="investigate-button"
           type="button"
           onClick={runInvestigation}
           disabled={status === "loading"}
-          className="rounded-md bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+          className="inline-flex items-center gap-2 rounded-md bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
         >
-          {status === "loading" ? "Investigating..." : status === "done" ? "Re-run investigation" : "Investigate"}
+          {status === "loading" ? <Spinner /> : null}
+          {status === "loading" ? "Investigating..." : revealInvestigate ? "Re-investigate" : "Investigate"}
         </button>
         {result ? (
-          <span className="flex items-center gap-2 text-xs text-slate-500">
-            {result.analysisRun.model} · promptVersion {result.analysisRun.promptVersion} · {result.analysisRun.latencyMs}ms
-            {result.analysisRun.model.toLowerCase().includes("mock") ? (
-              <span
-                title="Deterministic mock model, not live Gemini output."
-                className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300"
-              >
-                Mock model
-              </span>
-            ) : null}
+          <span className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <ProviderBadge model={result.analysisRun.model} />
+            <span>
+              {result.analysisRun.model} · promptVersion {result.analysisRun.promptVersion} · {result.analysisRun.latencyMs}ms
+            </span>
           </span>
         ) : null}
       </div>
@@ -259,6 +242,35 @@ export function InvestigatePanel({ incidentId }: { incidentId: string }) {
       {status === "loading" || stages.length > 0 ? (
         <div className="rounded-lg border border-slate-800 bg-slate-900/30 px-4 py-4 text-sm">
           <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">Investigation progress</div>
+          {status === "loading" || stages.length > 0 ? (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+              {status === "loading" ? (
+                <span className="text-sky-300">
+                  <Spinner />
+                </span>
+              ) : null}
+              {PROGRESS_STEPS.map((step, index) => (
+                <span key={step} className="flex items-center gap-1.5">
+                  {index > 0 ? (
+                    <span aria-hidden className="text-slate-600">
+                      →
+                    </span>
+                  ) : null}
+                  <span
+                    className={
+                      index < stepIndex
+                        ? "text-emerald-300"
+                        : index === stepIndex
+                          ? "font-semibold text-sky-300"
+                          : "text-slate-500"
+                    }
+                  >
+                    {step}
+                  </span>
+                </span>
+              ))}
+            </div>
+          ) : null}
           {stages.length === 0 && status === "loading" ? (
             <p className="mt-2 text-slate-400">Starting investigation...</p>
           ) : (
@@ -311,71 +323,14 @@ export function InvestigatePanel({ incidentId }: { incidentId: string }) {
             <div className="mt-1 text-lg font-semibold text-emerald-100">{result.finalRootCause}</div>
           </div>
 
-          <div>
-            <h3 className="mb-3 text-sm font-semibold text-slate-200">Ranked candidates</h3>
-            <div className="flex flex-col gap-4">
-              {sortedPredictions.map((prediction) => {
-                const predictionEvidence = evidenceByPrediction.get(prediction.id) ?? [];
-                return (
-                  <div
-                    key={prediction.id}
-                    className={`rounded-lg border p-4 ${
-                      prediction.rank === 1 ? "border-emerald-500/40 bg-emerald-500/5" : "border-slate-800 bg-slate-900/30"
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-slate-200">
-                          {prediction.rank}
-                        </span>
-                        <span className="font-medium text-slate-100">{prediction.rootCause}</span>
-                      </div>
-                      <span
-                        title="Evidence coverage + retrieval similarity + historical match + verifier agreement, minus contradiction penalty. Not a calibrated probability."
-                        className="cursor-help rounded-full border border-slate-700 bg-slate-800/60 px-2.5 py-0.5 text-xs font-medium text-slate-300"
-                      >
-                        Ranking score: {prediction.confidence.toFixed(2)}
-                      </span>
-                    </div>
-
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      <div>
-                        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-emerald-400">
-                          Supporting evidence
-                        </div>
-                        <EvidenceList evidence={predictionEvidence} catalogByKey={catalogByKey} supportType="supporting" />
-                      </div>
-                      <div>
-                        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-red-400">
-                          Contradicting evidence
-                        </div>
-                        <EvidenceList evidence={predictionEvidence} catalogByKey={catalogByKey} supportType="contradicting" />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {sortedRecommendations.length > 0 ? (
-            <div>
-              <h3 className="mb-3 text-sm font-semibold text-slate-200">Recommended actions</h3>
-              <ol className="flex flex-col gap-2">
-                {sortedRecommendations.map((recommendation) => (
-                  <li
-                    key={recommendation.id}
-                    className="flex items-start gap-3 rounded-md border border-slate-800 bg-slate-900/30 px-3 py-2 text-sm"
-                  >
-                    <span className="mt-0.5 shrink-0 rounded bg-sky-500/15 px-1.5 py-0.5 text-xs font-semibold text-sky-300">
-                      P{recommendation.priority}
-                    </span>
-                    <span className="text-slate-200">{recommendation.action}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ) : null}
+          <RootCauseView
+            predictions={result.predictions}
+            recommendations={result.recommendations}
+            evidence={result.evidence}
+            evidenceCatalog={result.evidenceCatalog}
+            groundTruth={groundTruth}
+            onExpandedEvidenceChange={onExpandedEvidenceChange}
+          />
         </div>
       ) : null}
     </div>

@@ -1,4 +1,6 @@
 import { SERVICE_DEPENDENCIES } from "@/simulator/services/graph";
+import { detectAnomalies } from "@/lib/investigation/anomaly-detector";
+import type { LogEvent, MetricEvent } from "@/lib/types";
 
 /**
  * Directed service dependency graph used for root-cause ranking.
@@ -141,6 +143,38 @@ export function upstreamServicesOf(topology: ServiceTopology, service: string): 
  */
 export function downstreamServicesOf(topology: ServiceTopology, service: string): string[] {
   return collectReachable(topology.incoming, service);
+}
+
+/**
+ * Normalizes per-service fault signals into a [0, 1] root-cause weight.
+ * A service whose upstream dependency also has a positive signal is treated
+ * as a likely downstream caller (cascade symptom) and discounted.
+ */
+const LOG_SIGNAL_WEIGHTS: Record<LogEvent["level"], number> = {
+  debug: 0,
+  info: 0,
+  warn: 1,
+  error: 2,
+  fatal: 3,
+};
+
+/** Per-service fault signal from log severity and anomalous metric windows. */
+export function computeServiceSignals(
+  logEvents: LogEvent[],
+  metricEvents: MetricEvent[],
+): Map<string, number> {
+  const signals = new Map<string, number>();
+  const add = (service: string, value: number) => {
+    if (!(value > 0)) return;
+    signals.set(service, (signals.get(service) ?? 0) + value);
+  };
+  for (const event of logEvents) {
+    add(event.service, LOG_SIGNAL_WEIGHTS[event.level] * event.count);
+  }
+  for (const interval of detectAnomalies(metricEvents).intervals) {
+    add(interval.service, Math.min(10, interval.maxZScore) * interval.anomalousPoints);
+  }
+  return signals;
 }
 
 /**

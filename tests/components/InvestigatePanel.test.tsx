@@ -45,7 +45,13 @@ describe("InvestigatePanel", () => {
     await waitFor(() => expect(screen.getAllByText("db_connection_pool_exhaustion").length).toBeGreaterThanOrEqual(2));
     expect(fetchMock).toHaveBeenCalledWith("/api/incidents/INC-1/investigate", { method: "POST" });
     expect(screen.getByText("inspect connections")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Re-run investigation" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Re-investigate" })).toBeTruthy();
+    expect(screen.getByText("Mock provider")).toBeTruthy();
+  });
+
+  it("labels the button 'Re-investigate' when a previous run exists", () => {
+    render(<InvestigatePanel incidentId="INC-1" hasPreviousRun />);
+    expect(screen.getByRole("button", { name: "Re-investigate" })).toBeTruthy();
   });
 
   it("shows a friendly rate-limit message on a 429, not a raw error dump", async () => {
@@ -134,6 +140,9 @@ describe("InvestigatePanel", () => {
 
     await waitFor(() => expect(screen.getAllByText("db_connection_pool_exhaustion").length).toBeGreaterThanOrEqual(2));
     expect(fetchMock).toHaveBeenCalledWith("/api/incidents/INC-1/investigate/stream", { method: "POST" });
+    expect(screen.getByText("Retrieving runbooks")).toBeTruthy();
+    expect(screen.getByText("Ranking causes")).toBeTruthy();
+    expect(screen.getByText("Verifying evidence")).toBeTruthy();
     expect(screen.getByText("Telemetry summary & anomaly filtering")).toBeTruthy();
     expect(screen.getByText("Retrieval & topology context")).toBeTruthy();
     expect(screen.getByText("Ranked root-cause hypotheses & evidence citations")).toBeTruthy();
