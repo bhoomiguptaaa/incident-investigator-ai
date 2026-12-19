@@ -5,6 +5,7 @@ import { detectAnomalies } from "@/lib/investigation/anomaly-detector";
 import {
   buildServiceTopology,
   computeServiceRootCauseWeights,
+  computeServiceSignals,
   formatTopologyPromptBlock,
   rankRootCauseServices,
 } from "@/lib/investigation/topology";
@@ -93,30 +94,6 @@ function addTokenUsage(acc: TokenUsage, usage?: TokenUsage): void {
 function average(values: number[]): number {
   if (values.length === 0) return 0;
   return values.reduce((sum, v) => sum + v, 0) / values.length;
-}
-
-const LOG_SIGNAL_WEIGHTS: Record<LogEvent["level"], number> = {
-  debug: 0,
-  info: 0,
-  warn: 1,
-  error: 2,
-  fatal: 3,
-};
-
-/** Per-service fault signal from log severity and anomalous metric windows. */
-function computeServiceSignals(logEvents: LogEvent[], metricEvents: MetricEvent[]): Map<string, number> {
-  const signals = new Map<string, number>();
-  const add = (service: string, value: number) => {
-    if (!(value > 0)) return;
-    signals.set(service, (signals.get(service) ?? 0) + value);
-  };
-  for (const event of logEvents) {
-    add(event.service, LOG_SIGNAL_WEIGHTS[event.level] * event.count);
-  }
-  for (const interval of detectAnomalies(metricEvents).intervals) {
-    add(interval.service, Math.min(10, interval.maxZScore) * interval.anomalousPoints);
-  }
-  return signals;
 }
 
 export async function runInvestigation(params: RunInvestigationParams): Promise<InvestigationResult> {
