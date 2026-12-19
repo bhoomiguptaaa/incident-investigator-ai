@@ -28,16 +28,21 @@ const recommendations: Recommendation[] = [
 
 describe("PreviousInvestigation", () => {
   it("renders predictions sorted by rank, not by input order", () => {
-    render(<PreviousInvestigation analysisRun={analysisRun} predictions={predictions} recommendations={[]} />);
-    const items = screen.getAllByText(/cpu_spike|db_connection_pool_exhaustion/);
-    expect(items[0]?.textContent).toBe("db_connection_pool_exhaustion");
-    expect(items[1]?.textContent).toBe("cpu_spike");
+    const { container } = render(
+      <PreviousInvestigation analysisRun={analysisRun} predictions={predictions} recommendations={[]} />,
+    );
+    const text = container.textContent ?? "";
+    expect(text.indexOf("db_connection_pool_exhaustion")).toBeLessThan(text.indexOf("cpu_spike"));
+    expect(text.indexOf("db_connection_pool_exhaustion")).toBeGreaterThanOrEqual(0);
   });
 
   it("renders recommendations sorted by priority, not by input order", () => {
     render(<PreviousInvestigation analysisRun={analysisRun} predictions={[]} recommendations={recommendations} />);
-    const text = screen.getByText(/P1 — inspect connections/);
-    expect(text).toBeTruthy();
+    const p1 = screen.getByText("P1");
+    const item = p1.closest("li");
+    expect(item?.textContent).toContain("inspect connections");
+    const p2 = screen.getByText("P2");
+    expect(p2.closest("li")?.textContent).toContain("check pool size");
   });
 
   it("renders persisted evidence summaries and similarity after a reload", () => {
@@ -77,7 +82,8 @@ describe("PreviousInvestigation", () => {
   it("shows the model name and the older-run note when a run has no persisted evidence rows", () => {
     render(<PreviousInvestigation analysisRun={analysisRun} predictions={predictions} recommendations={recommendations} />);
     expect(screen.getByText(/mock/)).toBeTruthy();
-    expect(screen.getAllByText(/No persisted evidence rows for this prediction/).length).toBe(2);
+    // Only the default-expanded top candidate renders evidence content.
+    expect(screen.getAllByText(/No persisted evidence rows for this prediction/).length).toBe(1);
   });
 
   it("omits the recommendations section entirely when there are none", () => {
