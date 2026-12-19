@@ -1,0 +1,3003 @@
+{
+  "incident": {
+    "id": "INC-03-0065",
+    "title": "Alerting threshold breached in production",
+    "severity": "sev2",
+    "status": "resolved",
+    "startedAt": "2026-05-10T09:50:00.000Z",
+    "resolvedAt": "2026-05-10T10:37:00.000Z",
+    "rootCauseTruth": "bad_config_deploy",
+    "affectedServices": [
+      "checkout-service",
+      "payment-service",
+      "inventory-service"
+    ],
+    "ownerId": null
+  },
+  "manifest": {
+    "incidentId": "INC-03-0065",
+    "fault": "bad_config_deploy",
+    "rootService": "checkout-service",
+    "affectedServices": [
+      "checkout-service",
+      "payment-service",
+      "inventory-service"
+    ],
+    "expectedEvidence": [
+      "config_deployed",
+      "error_rate_step_change"
+    ],
+    "validActions": [
+      "review the latest configuration deployment diff",
+      "roll back the last config change",
+      "add config validation before deploy"
+    ],
+    "scenario": "multi_fault",
+    "secondaryFaults": [
+      "cpu_spike"
+    ],
+    "seed": 3
+  },
+  "logEvents": [
+    {
+      "id": "INC-03-0065-LOG-17",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:49:45.000Z",
+      "service": "payment-service",
+      "level": "info",
+      "template": "payment processed successfully",
+      "count": 5
+    },
+    {
+      "id": "INC-03-0065-LOG-33",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:49:59.000Z",
+      "service": "postgres",
+      "level": "info",
+      "template": "query completed within expected latency",
+      "count": 1
+    },
+    {
+      "id": "INC-03-0065-LOG-9",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:03.000Z",
+      "service": "checkout-service",
+      "level": "info",
+      "template": "checkout request completed",
+      "count": 3
+    },
+    {
+      "id": "INC-03-0065-LOG-41",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:07.000Z",
+      "service": "redis",
+      "level": "info",
+      "template": "cache hit",
+      "count": 5
+    },
+    {
+      "id": "INC-03-0065-LOG-25",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:14.000Z",
+      "service": "inventory-service",
+      "level": "info",
+      "template": "inventory lookup completed",
+      "count": 2
+    },
+    {
+      "id": "INC-03-0065-LOG-1",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:19.000Z",
+      "service": "gateway",
+      "level": "info",
+      "template": "request routed successfully",
+      "count": 1
+    },
+    {
+      "id": "INC-03-0065-LOG-55",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:30.000Z",
+      "service": "inventory-service",
+      "level": "warn",
+      "template": "cpu utilization high",
+      "count": 2
+    },
+    {
+      "id": "INC-03-0065-LOG-18",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:12.000Z",
+      "service": "payment-service",
+      "level": "info",
+      "template": "payment processed successfully",
+      "count": 1
+    },
+    {
+      "id": "INC-03-0065-LOG-34",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:13.000Z",
+      "service": "postgres",
+      "level": "info",
+      "template": "query completed within expected latency",
+      "count": 3
+    },
+    {
+      "id": "INC-03-0065-LOG-2",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:20.000Z",
+      "service": "gateway",
+      "level": "info",
+      "template": "request routed successfully",
+      "count": 5
+    },
+    {
+      "id": "INC-03-0065-LOG-10",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:26.000Z",
+      "service": "checkout-service",
+      "level": "info",
+      "template": "checkout request completed",
+      "count": 4
+    },
+    {
+      "id": "INC-03-0065-LOG-42",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:28.000Z",
+      "service": "redis",
+      "level": "info",
+      "template": "cache hit",
+      "count": 3
+    },
+    {
+      "id": "INC-03-0065-LOG-26",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:37.000Z",
+      "service": "inventory-service",
+      "level": "info",
+      "template": "inventory lookup completed",
+      "count": 1
+    },
+    {
+      "id": "INC-03-0065-LOG-56",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:46.000Z",
+      "service": "inventory-service",
+      "level": "warn",
+      "template": "event loop lag increasing",
+      "count": 3
+    },
+    {
+      "id": "INC-03-0065-LOG-54",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:30.000Z",
+      "service": "checkout-service",
+      "level": "info",
+      "template": "checkout API processing requests normally",
+      "count": 1
+    },
+    {
+      "id": "INC-03-0065-LOG-49",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:00.000Z",
+      "service": "checkout-service",
+      "level": "info",
+      "template": "config_deployed",
+      "count": 1
+    },
+    {
+      "id": "INC-03-0065-LOG-50",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:05.000Z",
+      "service": "checkout-service",
+      "level": "error",
+      "template": "invalid configuration value for payment_timeout_ms",
+      "count": 20
+    },
+    {
+      "id": "INC-03-0065-LOG-57",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:06.000Z",
+      "service": "checkout-service",
+      "level": "warn",
+      "template": "inventory-service response slow",
+      "count": 4
+    },
+    {
+      "id": "INC-03-0065-LOG-51",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:44.000Z",
+      "service": "checkout-service",
+      "level": "error",
+      "template": "invalid configuration value for payment_timeout_ms",
+      "count": 35
+    },
+    {
+      "id": "INC-03-0065-LOG-35",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:47.000Z",
+      "service": "postgres",
+      "level": "info",
+      "template": "query completed within expected latency",
+      "count": 5
+    },
+    {
+      "id": "INC-03-0065-LOG-3",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:56.000Z",
+      "service": "gateway",
+      "level": "info",
+      "template": "request routed successfully",
+      "count": 3
+    },
+    {
+      "id": "INC-03-0065-LOG-43",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:56.000Z",
+      "service": "redis",
+      "level": "info",
+      "template": "cache hit",
+      "count": 2
+    },
+    {
+      "id": "INC-03-0065-LOG-11",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:17.000Z",
+      "service": "checkout-service",
+      "level": "info",
+      "template": "checkout request completed",
+      "count": 3
+    },
+    {
+      "id": "INC-03-0065-LOG-19",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:17.000Z",
+      "service": "payment-service",
+      "level": "info",
+      "template": "payment processed successfully",
+      "count": 4
+    },
+    {
+      "id": "INC-03-0065-LOG-27",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:17.000Z",
+      "service": "inventory-service",
+      "level": "info",
+      "template": "inventory lookup completed",
+      "count": 5
+    },
+    {
+      "id": "INC-03-0065-LOG-52",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:27.000Z",
+      "service": "payment-service",
+      "level": "error",
+      "template": "requests from checkout-service failing validation",
+      "count": 28
+    },
+    {
+      "id": "INC-03-0065-LOG-58",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:36.000Z",
+      "service": "inventory-service",
+      "level": "warn",
+      "template": "cpu utilization high",
+      "count": 7
+    },
+    {
+      "id": "INC-03-0065-LOG-53",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:09.000Z",
+      "service": "checkout-service",
+      "level": "error",
+      "template": "invalid configuration value for payment_timeout_ms",
+      "count": 41
+    },
+    {
+      "id": "INC-03-0065-LOG-59",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:03.000Z",
+      "service": "inventory-service",
+      "level": "error",
+      "template": "cpu utilization near saturation",
+      "count": 6
+    },
+    {
+      "id": "INC-03-0065-LOG-4",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:17.000Z",
+      "service": "gateway",
+      "level": "info",
+      "template": "request routed successfully",
+      "count": 5
+    },
+    {
+      "id": "INC-03-0065-LOG-20",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:23.000Z",
+      "service": "payment-service",
+      "level": "info",
+      "template": "payment processed successfully",
+      "count": 4
+    },
+    {
+      "id": "INC-03-0065-LOG-28",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:32.000Z",
+      "service": "inventory-service",
+      "level": "info",
+      "template": "inventory lookup completed",
+      "count": 2
+    },
+    {
+      "id": "INC-03-0065-LOG-44",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:33.000Z",
+      "service": "redis",
+      "level": "info",
+      "template": "cache hit",
+      "count": 5
+    },
+    {
+      "id": "INC-03-0065-LOG-36",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:37.000Z",
+      "service": "postgres",
+      "level": "info",
+      "template": "query completed within expected latency",
+      "count": 5
+    },
+    {
+      "id": "INC-03-0065-LOG-12",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:43.000Z",
+      "service": "checkout-service",
+      "level": "info",
+      "template": "checkout request completed",
+      "count": 5
+    },
+    {
+      "id": "INC-03-0065-LOG-60",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:20.000Z",
+      "service": "checkout-service",
+      "level": "warn",
+      "template": "inventory-service response slow",
+      "count": 9
+    },
+    {
+      "id": "INC-03-0065-LOG-61",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:30.000Z",
+      "service": "inventory-service",
+      "level": "error",
+      "template": "cpu utilization near saturation",
+      "count": 11
+    },
+    {
+      "id": "INC-03-0065-LOG-21",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:53.000Z",
+      "service": "payment-service",
+      "level": "info",
+      "template": "payment processed successfully",
+      "count": 2
+    },
+    {
+      "id": "INC-03-0065-LOG-5",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:01.000Z",
+      "service": "gateway",
+      "level": "info",
+      "template": "request routed successfully",
+      "count": 2
+    },
+    {
+      "id": "INC-03-0065-LOG-45",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:03.000Z",
+      "service": "redis",
+      "level": "info",
+      "template": "cache hit",
+      "count": 2
+    },
+    {
+      "id": "INC-03-0065-LOG-29",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:06.000Z",
+      "service": "inventory-service",
+      "level": "info",
+      "template": "inventory lookup completed",
+      "count": 4
+    },
+    {
+      "id": "INC-03-0065-LOG-37",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:11.000Z",
+      "service": "postgres",
+      "level": "info",
+      "template": "query completed within expected latency",
+      "count": 2
+    },
+    {
+      "id": "INC-03-0065-LOG-13",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:13.000Z",
+      "service": "checkout-service",
+      "level": "info",
+      "template": "checkout request completed",
+      "count": 5
+    },
+    {
+      "id": "INC-03-0065-LOG-62",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:40.000Z",
+      "service": "inventory-service",
+      "level": "warn",
+      "template": "event loop lag increasing",
+      "count": 12
+    },
+    {
+      "id": "INC-03-0065-LOG-6",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:16.000Z",
+      "service": "gateway",
+      "level": "info",
+      "template": "request routed successfully",
+      "count": 2
+    },
+    {
+      "id": "INC-03-0065-LOG-38",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:21.000Z",
+      "service": "postgres",
+      "level": "info",
+      "template": "query completed within expected latency",
+      "count": 1
+    },
+    {
+      "id": "INC-03-0065-LOG-46",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:26.000Z",
+      "service": "redis",
+      "level": "info",
+      "template": "cache hit",
+      "count": 4
+    },
+    {
+      "id": "INC-03-0065-LOG-14",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:31.000Z",
+      "service": "checkout-service",
+      "level": "info",
+      "template": "checkout request completed",
+      "count": 4
+    },
+    {
+      "id": "INC-03-0065-LOG-22",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:34.000Z",
+      "service": "payment-service",
+      "level": "info",
+      "template": "payment processed successfully",
+      "count": 5
+    },
+    {
+      "id": "INC-03-0065-LOG-30",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:39.000Z",
+      "service": "inventory-service",
+      "level": "info",
+      "template": "inventory lookup completed",
+      "count": 1
+    },
+    {
+      "id": "INC-03-0065-LOG-39",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:42.000Z",
+      "service": "postgres",
+      "level": "info",
+      "template": "query completed within expected latency",
+      "count": 5
+    },
+    {
+      "id": "INC-03-0065-LOG-31",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:46.000Z",
+      "service": "inventory-service",
+      "level": "info",
+      "template": "inventory lookup completed",
+      "count": 4
+    },
+    {
+      "id": "INC-03-0065-LOG-15",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:04.000Z",
+      "service": "checkout-service",
+      "level": "info",
+      "template": "checkout request completed",
+      "count": 1
+    },
+    {
+      "id": "INC-03-0065-LOG-47",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:06.000Z",
+      "service": "redis",
+      "level": "info",
+      "template": "cache hit",
+      "count": 4
+    },
+    {
+      "id": "INC-03-0065-LOG-23",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:15.000Z",
+      "service": "payment-service",
+      "level": "info",
+      "template": "payment processed successfully",
+      "count": 3
+    },
+    {
+      "id": "INC-03-0065-LOG-7",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:17.000Z",
+      "service": "gateway",
+      "level": "info",
+      "template": "request routed successfully",
+      "count": 2
+    },
+    {
+      "id": "INC-03-0065-LOG-8",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:11.000Z",
+      "service": "gateway",
+      "level": "info",
+      "template": "request routed successfully",
+      "count": 5
+    },
+    {
+      "id": "INC-03-0065-LOG-24",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:17.000Z",
+      "service": "payment-service",
+      "level": "info",
+      "template": "payment processed successfully",
+      "count": 3
+    },
+    {
+      "id": "INC-03-0065-LOG-16",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:21.000Z",
+      "service": "checkout-service",
+      "level": "info",
+      "template": "checkout request completed",
+      "count": 3
+    },
+    {
+      "id": "INC-03-0065-LOG-32",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:29.000Z",
+      "service": "inventory-service",
+      "level": "info",
+      "template": "inventory lookup completed",
+      "count": 1
+    },
+    {
+      "id": "INC-03-0065-LOG-48",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:32.000Z",
+      "service": "redis",
+      "level": "info",
+      "template": "cache hit",
+      "count": 5
+    },
+    {
+      "id": "INC-03-0065-LOG-40",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:36.000Z",
+      "service": "postgres",
+      "level": "info",
+      "template": "query completed within expected latency",
+      "count": 3
+    }
+  ],
+  "metricEvents": [
+    {
+      "id": "INC-03-0065-METRIC-1",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 29.86
+    },
+    {
+      "id": "INC-03-0065-METRIC-20",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 80.15
+    },
+    {
+      "id": "INC-03-0065-METRIC-39",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.45
+    },
+    {
+      "id": "INC-03-0065-METRIC-58",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 65.78
+    },
+    {
+      "id": "INC-03-0065-METRIC-77",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 305.67
+    },
+    {
+      "id": "INC-03-0065-METRIC-96",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 21.66
+    },
+    {
+      "id": "INC-03-0065-METRIC-115",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 37.17
+    },
+    {
+      "id": "INC-03-0065-METRIC-134",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 23.42
+    },
+    {
+      "id": "INC-03-0065-METRIC-153",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 17.49
+    },
+    {
+      "id": "INC-03-0065-METRIC-172",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 2.18
+    },
+    {
+      "id": "INC-03-0065-METRIC-191",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.91
+    },
+    {
+      "id": "INC-03-0065-METRIC-192",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:00.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 0.88
+    },
+    {
+      "id": "INC-03-0065-METRIC-193",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:37.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.55
+    },
+    {
+      "id": "INC-03-0065-METRIC-194",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:50:37.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 0.66
+    },
+    {
+      "id": "INC-03-0065-METRIC-2",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 39.42
+    },
+    {
+      "id": "INC-03-0065-METRIC-21",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 72.51
+    },
+    {
+      "id": "INC-03-0065-METRIC-40",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.57
+    },
+    {
+      "id": "INC-03-0065-METRIC-59",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 55.43
+    },
+    {
+      "id": "INC-03-0065-METRIC-78",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 309.76
+    },
+    {
+      "id": "INC-03-0065-METRIC-97",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 18.14
+    },
+    {
+      "id": "INC-03-0065-METRIC-116",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 39.91
+    },
+    {
+      "id": "INC-03-0065-METRIC-135",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 16.82
+    },
+    {
+      "id": "INC-03-0065-METRIC-154",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 17.42
+    },
+    {
+      "id": "INC-03-0065-METRIC-173",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 1.6
+    },
+    {
+      "id": "INC-03-0065-METRIC-195",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:22.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 1.05
+    },
+    {
+      "id": "INC-03-0065-METRIC-196",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:22.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 0.44
+    },
+    {
+      "id": "INC-03-0065-METRIC-235",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:30.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 24.43
+    },
+    {
+      "id": "INC-03-0065-METRIC-236",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:30.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 213.17
+    },
+    {
+      "id": "INC-03-0065-METRIC-237",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:51:30.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 106.48
+    },
+    {
+      "id": "INC-03-0065-METRIC-3",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 34.36
+    },
+    {
+      "id": "INC-03-0065-METRIC-22",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 73.91
+    },
+    {
+      "id": "INC-03-0065-METRIC-41",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.23
+    },
+    {
+      "id": "INC-03-0065-METRIC-60",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 51.55
+    },
+    {
+      "id": "INC-03-0065-METRIC-79",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 306.97
+    },
+    {
+      "id": "INC-03-0065-METRIC-98",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 13.65
+    },
+    {
+      "id": "INC-03-0065-METRIC-117",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 39.4
+    },
+    {
+      "id": "INC-03-0065-METRIC-136",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 17.46
+    },
+    {
+      "id": "INC-03-0065-METRIC-155",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 15.78
+    },
+    {
+      "id": "INC-03-0065-METRIC-174",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 2.55
+    },
+    {
+      "id": "INC-03-0065-METRIC-197",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:05.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.88
+    },
+    {
+      "id": "INC-03-0065-METRIC-198",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:05.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 0.95
+    },
+    {
+      "id": "INC-03-0065-METRIC-238",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:06.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 27.42
+    },
+    {
+      "id": "INC-03-0065-METRIC-239",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:06.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 347.09
+    },
+    {
+      "id": "INC-03-0065-METRIC-240",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:06.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 144.94
+    },
+    {
+      "id": "INC-03-0065-METRIC-199",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:40.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.47
+    },
+    {
+      "id": "INC-03-0065-METRIC-200",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:40.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 0.4
+    },
+    {
+      "id": "INC-03-0065-METRIC-241",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:46.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 31.26
+    },
+    {
+      "id": "INC-03-0065-METRIC-242",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:46.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 515.14
+    },
+    {
+      "id": "INC-03-0065-METRIC-243",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:52:46.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 245.82
+    },
+    {
+      "id": "INC-03-0065-METRIC-4",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 31.56
+    },
+    {
+      "id": "INC-03-0065-METRIC-23",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 83.09
+    },
+    {
+      "id": "INC-03-0065-METRIC-42",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.23
+    },
+    {
+      "id": "INC-03-0065-METRIC-61",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 60.43
+    },
+    {
+      "id": "INC-03-0065-METRIC-80",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 308.37
+    },
+    {
+      "id": "INC-03-0065-METRIC-99",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 16.47
+    },
+    {
+      "id": "INC-03-0065-METRIC-118",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 44.53
+    },
+    {
+      "id": "INC-03-0065-METRIC-137",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 17.05
+    },
+    {
+      "id": "INC-03-0065-METRIC-156",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 17.78
+    },
+    {
+      "id": "INC-03-0065-METRIC-175",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 2.58
+    },
+    {
+      "id": "INC-03-0065-METRIC-201",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:24.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 1.31
+    },
+    {
+      "id": "INC-03-0065-METRIC-202",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:24.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 1.06
+    },
+    {
+      "id": "INC-03-0065-METRIC-244",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:25.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 35.85
+    },
+    {
+      "id": "INC-03-0065-METRIC-245",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:25.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 682.1
+    },
+    {
+      "id": "INC-03-0065-METRIC-246",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:53:25.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 351.63
+    },
+    {
+      "id": "INC-03-0065-METRIC-5",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 38.31
+    },
+    {
+      "id": "INC-03-0065-METRIC-24",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 83.28
+    },
+    {
+      "id": "INC-03-0065-METRIC-43",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.44
+    },
+    {
+      "id": "INC-03-0065-METRIC-62",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 60.51
+    },
+    {
+      "id": "INC-03-0065-METRIC-81",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 302.34
+    },
+    {
+      "id": "INC-03-0065-METRIC-100",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 19.74
+    },
+    {
+      "id": "INC-03-0065-METRIC-119",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 39.59
+    },
+    {
+      "id": "INC-03-0065-METRIC-138",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 17.14
+    },
+    {
+      "id": "INC-03-0065-METRIC-157",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 17.07
+    },
+    {
+      "id": "INC-03-0065-METRIC-176",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 1.75
+    },
+    {
+      "id": "INC-03-0065-METRIC-247",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:07.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 39.91
+    },
+    {
+      "id": "INC-03-0065-METRIC-248",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:07.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 851.98
+    },
+    {
+      "id": "INC-03-0065-METRIC-249",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:07.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 426.17
+    },
+    {
+      "id": "INC-03-0065-METRIC-203",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:08.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 45.87
+    },
+    {
+      "id": "INC-03-0065-METRIC-204",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:08.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 25.36
+    },
+    {
+      "id": "INC-03-0065-METRIC-250",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:47.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 43.16
+    },
+    {
+      "id": "INC-03-0065-METRIC-251",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:47.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 970.95
+    },
+    {
+      "id": "INC-03-0065-METRIC-252",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:47.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 519.53
+    },
+    {
+      "id": "INC-03-0065-METRIC-205",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:50.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 43.01
+    },
+    {
+      "id": "INC-03-0065-METRIC-206",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:54:50.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 22.9
+    },
+    {
+      "id": "INC-03-0065-METRIC-6",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 33.84
+    },
+    {
+      "id": "INC-03-0065-METRIC-25",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 85.22
+    },
+    {
+      "id": "INC-03-0065-METRIC-44",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.21
+    },
+    {
+      "id": "INC-03-0065-METRIC-63",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 61.03
+    },
+    {
+      "id": "INC-03-0065-METRIC-82",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 311.6
+    },
+    {
+      "id": "INC-03-0065-METRIC-101",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 18.12
+    },
+    {
+      "id": "INC-03-0065-METRIC-120",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 47.19
+    },
+    {
+      "id": "INC-03-0065-METRIC-139",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 20.24
+    },
+    {
+      "id": "INC-03-0065-METRIC-158",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 15.48
+    },
+    {
+      "id": "INC-03-0065-METRIC-177",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 1.72
+    },
+    {
+      "id": "INC-03-0065-METRIC-253",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:21.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 46.42
+    },
+    {
+      "id": "INC-03-0065-METRIC-254",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:21.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 1065.91
+    },
+    {
+      "id": "INC-03-0065-METRIC-255",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:21.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 568.44
+    },
+    {
+      "id": "INC-03-0065-METRIC-207",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:29.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 45.87
+    },
+    {
+      "id": "INC-03-0065-METRIC-208",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:55:29.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 24.87
+    },
+    {
+      "id": "INC-03-0065-METRIC-7",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 29.37
+    },
+    {
+      "id": "INC-03-0065-METRIC-26",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 74.18
+    },
+    {
+      "id": "INC-03-0065-METRIC-45",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.41
+    },
+    {
+      "id": "INC-03-0065-METRIC-64",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 52.88
+    },
+    {
+      "id": "INC-03-0065-METRIC-83",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 305.76
+    },
+    {
+      "id": "INC-03-0065-METRIC-102",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 22.28
+    },
+    {
+      "id": "INC-03-0065-METRIC-121",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 45.49
+    },
+    {
+      "id": "INC-03-0065-METRIC-140",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 16.08
+    },
+    {
+      "id": "INC-03-0065-METRIC-159",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 16.32
+    },
+    {
+      "id": "INC-03-0065-METRIC-178",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 2.01
+    },
+    {
+      "id": "INC-03-0065-METRIC-256",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:01.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 52.19
+    },
+    {
+      "id": "INC-03-0065-METRIC-257",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:01.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 1157.98
+    },
+    {
+      "id": "INC-03-0065-METRIC-258",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:01.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 658.17
+    },
+    {
+      "id": "INC-03-0065-METRIC-209",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:12.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 41.12
+    },
+    {
+      "id": "INC-03-0065-METRIC-210",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:12.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 25.79
+    },
+    {
+      "id": "INC-03-0065-METRIC-259",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:38.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 57.11
+    },
+    {
+      "id": "INC-03-0065-METRIC-260",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:38.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 1252.46
+    },
+    {
+      "id": "INC-03-0065-METRIC-261",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:38.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 762.7
+    },
+    {
+      "id": "INC-03-0065-METRIC-211",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:48.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 45.04
+    },
+    {
+      "id": "INC-03-0065-METRIC-212",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:56:48.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 24.61
+    },
+    {
+      "id": "INC-03-0065-METRIC-8",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 37.9
+    },
+    {
+      "id": "INC-03-0065-METRIC-27",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 81.4
+    },
+    {
+      "id": "INC-03-0065-METRIC-46",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.21
+    },
+    {
+      "id": "INC-03-0065-METRIC-65",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 55.42
+    },
+    {
+      "id": "INC-03-0065-METRIC-84",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 303.09
+    },
+    {
+      "id": "INC-03-0065-METRIC-103",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 20.97
+    },
+    {
+      "id": "INC-03-0065-METRIC-122",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 47.1
+    },
+    {
+      "id": "INC-03-0065-METRIC-141",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 22.37
+    },
+    {
+      "id": "INC-03-0065-METRIC-160",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 15.76
+    },
+    {
+      "id": "INC-03-0065-METRIC-179",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 2.22
+    },
+    {
+      "id": "INC-03-0065-METRIC-262",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:18.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 60.38
+    },
+    {
+      "id": "INC-03-0065-METRIC-263",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:18.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 1332.36
+    },
+    {
+      "id": "INC-03-0065-METRIC-264",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:18.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 823.93
+    },
+    {
+      "id": "INC-03-0065-METRIC-213",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:26.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 45.61
+    },
+    {
+      "id": "INC-03-0065-METRIC-214",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:26.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 26.35
+    },
+    {
+      "id": "INC-03-0065-METRIC-265",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:57.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 65.86
+    },
+    {
+      "id": "INC-03-0065-METRIC-266",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:57.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 1415.4
+    },
+    {
+      "id": "INC-03-0065-METRIC-267",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:57:57.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 889.71
+    },
+    {
+      "id": "INC-03-0065-METRIC-9",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 34.87
+    },
+    {
+      "id": "INC-03-0065-METRIC-28",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 78.49
+    },
+    {
+      "id": "INC-03-0065-METRIC-47",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.48
+    },
+    {
+      "id": "INC-03-0065-METRIC-66",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 68.28
+    },
+    {
+      "id": "INC-03-0065-METRIC-85",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 300.39
+    },
+    {
+      "id": "INC-03-0065-METRIC-104",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 15.32
+    },
+    {
+      "id": "INC-03-0065-METRIC-123",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 33.1
+    },
+    {
+      "id": "INC-03-0065-METRIC-142",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 23.13
+    },
+    {
+      "id": "INC-03-0065-METRIC-161",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 13.36
+    },
+    {
+      "id": "INC-03-0065-METRIC-180",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 2.54
+    },
+    {
+      "id": "INC-03-0065-METRIC-215",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:04.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 40.74
+    },
+    {
+      "id": "INC-03-0065-METRIC-216",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:04.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 23.88
+    },
+    {
+      "id": "INC-03-0065-METRIC-268",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:43.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 68.9
+    },
+    {
+      "id": "INC-03-0065-METRIC-269",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:43.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 1514.36
+    },
+    {
+      "id": "INC-03-0065-METRIC-270",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:43.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 986.94
+    },
+    {
+      "id": "INC-03-0065-METRIC-217",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:49.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 41.82
+    },
+    {
+      "id": "INC-03-0065-METRIC-218",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:58:49.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 22.64
+    },
+    {
+      "id": "INC-03-0065-METRIC-10",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 32.55
+    },
+    {
+      "id": "INC-03-0065-METRIC-29",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 80.31
+    },
+    {
+      "id": "INC-03-0065-METRIC-48",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.32
+    },
+    {
+      "id": "INC-03-0065-METRIC-67",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 64.89
+    },
+    {
+      "id": "INC-03-0065-METRIC-86",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 299.23
+    },
+    {
+      "id": "INC-03-0065-METRIC-105",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 16.4
+    },
+    {
+      "id": "INC-03-0065-METRIC-124",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 36.49
+    },
+    {
+      "id": "INC-03-0065-METRIC-143",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 16.12
+    },
+    {
+      "id": "INC-03-0065-METRIC-162",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 15.98
+    },
+    {
+      "id": "INC-03-0065-METRIC-181",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 1.85
+    },
+    {
+      "id": "INC-03-0065-METRIC-271",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:27.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 71.56
+    },
+    {
+      "id": "INC-03-0065-METRIC-272",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:27.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 1633.6
+    },
+    {
+      "id": "INC-03-0065-METRIC-273",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:27.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 1047.21
+    },
+    {
+      "id": "INC-03-0065-METRIC-219",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:33.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 42.06
+    },
+    {
+      "id": "INC-03-0065-METRIC-220",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T09:59:33.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 23.09
+    },
+    {
+      "id": "INC-03-0065-METRIC-11",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 35.38
+    },
+    {
+      "id": "INC-03-0065-METRIC-30",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 77
+    },
+    {
+      "id": "INC-03-0065-METRIC-49",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.22
+    },
+    {
+      "id": "INC-03-0065-METRIC-68",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 68.96
+    },
+    {
+      "id": "INC-03-0065-METRIC-87",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 297.5
+    },
+    {
+      "id": "INC-03-0065-METRIC-106",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 16.12
+    },
+    {
+      "id": "INC-03-0065-METRIC-125",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 40.76
+    },
+    {
+      "id": "INC-03-0065-METRIC-144",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 20.39
+    },
+    {
+      "id": "INC-03-0065-METRIC-163",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 15.13
+    },
+    {
+      "id": "INC-03-0065-METRIC-182",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 2.21
+    },
+    {
+      "id": "INC-03-0065-METRIC-274",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:04.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 74.19
+    },
+    {
+      "id": "INC-03-0065-METRIC-275",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:04.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 1774.45
+    },
+    {
+      "id": "INC-03-0065-METRIC-276",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:04.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 1154.43
+    },
+    {
+      "id": "INC-03-0065-METRIC-221",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:08.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 43.93
+    },
+    {
+      "id": "INC-03-0065-METRIC-222",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:08.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 23.02
+    },
+    {
+      "id": "INC-03-0065-METRIC-223",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:43.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 45.87
+    },
+    {
+      "id": "INC-03-0065-METRIC-224",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:43.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 24.76
+    },
+    {
+      "id": "INC-03-0065-METRIC-277",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:47.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 79.36
+    },
+    {
+      "id": "INC-03-0065-METRIC-278",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:47.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 1921.63
+    },
+    {
+      "id": "INC-03-0065-METRIC-279",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:00:47.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 1197.95
+    },
+    {
+      "id": "INC-03-0065-METRIC-12",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 29.21
+    },
+    {
+      "id": "INC-03-0065-METRIC-31",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 84.46
+    },
+    {
+      "id": "INC-03-0065-METRIC-50",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.37
+    },
+    {
+      "id": "INC-03-0065-METRIC-69",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 52.06
+    },
+    {
+      "id": "INC-03-0065-METRIC-88",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 314.26
+    },
+    {
+      "id": "INC-03-0065-METRIC-107",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 21.54
+    },
+    {
+      "id": "INC-03-0065-METRIC-126",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 41.3
+    },
+    {
+      "id": "INC-03-0065-METRIC-145",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 17.56
+    },
+    {
+      "id": "INC-03-0065-METRIC-164",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 13.73
+    },
+    {
+      "id": "INC-03-0065-METRIC-183",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 1.78
+    },
+    {
+      "id": "INC-03-0065-METRIC-225",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:18.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 38.19
+    },
+    {
+      "id": "INC-03-0065-METRIC-226",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:18.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 23.76
+    },
+    {
+      "id": "INC-03-0065-METRIC-280",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:27.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 82.63
+    },
+    {
+      "id": "INC-03-0065-METRIC-281",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:27.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 1997.47
+    },
+    {
+      "id": "INC-03-0065-METRIC-282",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:27.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 1264.62
+    },
+    {
+      "id": "INC-03-0065-METRIC-227",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:55.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 41.08
+    },
+    {
+      "id": "INC-03-0065-METRIC-228",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:01:55.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 25.23
+    },
+    {
+      "id": "INC-03-0065-METRIC-13",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 31.83
+    },
+    {
+      "id": "INC-03-0065-METRIC-32",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 79.04
+    },
+    {
+      "id": "INC-03-0065-METRIC-51",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.21
+    },
+    {
+      "id": "INC-03-0065-METRIC-70",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 67.51
+    },
+    {
+      "id": "INC-03-0065-METRIC-89",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 302.19
+    },
+    {
+      "id": "INC-03-0065-METRIC-108",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 22.07
+    },
+    {
+      "id": "INC-03-0065-METRIC-127",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 41.24
+    },
+    {
+      "id": "INC-03-0065-METRIC-146",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 21.95
+    },
+    {
+      "id": "INC-03-0065-METRIC-165",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 15.1
+    },
+    {
+      "id": "INC-03-0065-METRIC-184",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 2.39
+    },
+    {
+      "id": "INC-03-0065-METRIC-283",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:04.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 85.26
+    },
+    {
+      "id": "INC-03-0065-METRIC-284",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:04.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 2124.37
+    },
+    {
+      "id": "INC-03-0065-METRIC-285",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:04.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 1369.52
+    },
+    {
+      "id": "INC-03-0065-METRIC-229",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:41.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 40.22
+    },
+    {
+      "id": "INC-03-0065-METRIC-230",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:41.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 24.79
+    },
+    {
+      "id": "INC-03-0065-METRIC-286",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:46.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 91.08
+    },
+    {
+      "id": "INC-03-0065-METRIC-287",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:46.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 2274.33
+    },
+    {
+      "id": "INC-03-0065-METRIC-288",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:02:46.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 1414.41
+    },
+    {
+      "id": "INC-03-0065-METRIC-14",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 34.29
+    },
+    {
+      "id": "INC-03-0065-METRIC-33",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 82.29
+    },
+    {
+      "id": "INC-03-0065-METRIC-52",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.24
+    },
+    {
+      "id": "INC-03-0065-METRIC-71",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 68.99
+    },
+    {
+      "id": "INC-03-0065-METRIC-90",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 296.59
+    },
+    {
+      "id": "INC-03-0065-METRIC-109",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 13.84
+    },
+    {
+      "id": "INC-03-0065-METRIC-128",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 46.05
+    },
+    {
+      "id": "INC-03-0065-METRIC-147",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 19.25
+    },
+    {
+      "id": "INC-03-0065-METRIC-166",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 12.69
+    },
+    {
+      "id": "INC-03-0065-METRIC-185",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 2.21
+    },
+    {
+      "id": "INC-03-0065-METRIC-231",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:18.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 45.64
+    },
+    {
+      "id": "INC-03-0065-METRIC-232",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:18.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 24.64
+    },
+    {
+      "id": "INC-03-0065-METRIC-289",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:31.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 96.25
+    },
+    {
+      "id": "INC-03-0065-METRIC-290",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:31.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 2277.76
+    },
+    {
+      "id": "INC-03-0065-METRIC-291",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:03:31.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 1417
+    },
+    {
+      "id": "INC-03-0065-METRIC-15",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 31.17
+    },
+    {
+      "id": "INC-03-0065-METRIC-34",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 76.66
+    },
+    {
+      "id": "INC-03-0065-METRIC-53",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.4
+    },
+    {
+      "id": "INC-03-0065-METRIC-72",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 64.45
+    },
+    {
+      "id": "INC-03-0065-METRIC-91",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 300.42
+    },
+    {
+      "id": "INC-03-0065-METRIC-110",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 20.14
+    },
+    {
+      "id": "INC-03-0065-METRIC-129",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 39.49
+    },
+    {
+      "id": "INC-03-0065-METRIC-148",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 23.37
+    },
+    {
+      "id": "INC-03-0065-METRIC-167",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 15.85
+    },
+    {
+      "id": "INC-03-0065-METRIC-186",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 1.53
+    },
+    {
+      "id": "INC-03-0065-METRIC-233",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 38.2
+    },
+    {
+      "id": "INC-03-0065-METRIC-234",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:00.000Z",
+      "service": "payment-service",
+      "metric": "error_rate",
+      "value": 22.98
+    },
+    {
+      "id": "INC-03-0065-METRIC-292",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:07.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 96.39
+    },
+    {
+      "id": "INC-03-0065-METRIC-293",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:07.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 2281.06
+    },
+    {
+      "id": "INC-03-0065-METRIC-294",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:07.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 1419.75
+    },
+    {
+      "id": "INC-03-0065-METRIC-295",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:52.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 96.54
+    },
+    {
+      "id": "INC-03-0065-METRIC-296",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:52.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 2284.52
+    },
+    {
+      "id": "INC-03-0065-METRIC-297",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:04:52.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 1421.43
+    },
+    {
+      "id": "INC-03-0065-METRIC-16",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 36.41
+    },
+    {
+      "id": "INC-03-0065-METRIC-35",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 84.95
+    },
+    {
+      "id": "INC-03-0065-METRIC-54",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.58
+    },
+    {
+      "id": "INC-03-0065-METRIC-73",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 60.3
+    },
+    {
+      "id": "INC-03-0065-METRIC-92",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 320.69
+    },
+    {
+      "id": "INC-03-0065-METRIC-111",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 17.4
+    },
+    {
+      "id": "INC-03-0065-METRIC-130",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 38.24
+    },
+    {
+      "id": "INC-03-0065-METRIC-149",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 20.81
+    },
+    {
+      "id": "INC-03-0065-METRIC-168",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 12.85
+    },
+    {
+      "id": "INC-03-0065-METRIC-187",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 2.37
+    },
+    {
+      "id": "INC-03-0065-METRIC-298",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:27.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 96.74
+    },
+    {
+      "id": "INC-03-0065-METRIC-299",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:27.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 2286.13
+    },
+    {
+      "id": "INC-03-0065-METRIC-300",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:05:27.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 1422.54
+    },
+    {
+      "id": "INC-03-0065-METRIC-17",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:06:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 31.15
+    },
+    {
+      "id": "INC-03-0065-METRIC-36",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:06:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 77.04
+    },
+    {
+      "id": "INC-03-0065-METRIC-55",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:06:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.23
+    },
+    {
+      "id": "INC-03-0065-METRIC-74",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:06:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 53.25
+    },
+    {
+      "id": "INC-03-0065-METRIC-93",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:06:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 303.74
+    },
+    {
+      "id": "INC-03-0065-METRIC-112",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:06:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 17.95
+    },
+    {
+      "id": "INC-03-0065-METRIC-131",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:06:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 44.03
+    },
+    {
+      "id": "INC-03-0065-METRIC-150",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:06:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 17.1
+    },
+    {
+      "id": "INC-03-0065-METRIC-169",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:06:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 13.87
+    },
+    {
+      "id": "INC-03-0065-METRIC-188",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:06:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 1.76
+    },
+    {
+      "id": "INC-03-0065-METRIC-18",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 38.64
+    },
+    {
+      "id": "INC-03-0065-METRIC-37",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 79.49
+    },
+    {
+      "id": "INC-03-0065-METRIC-56",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.59
+    },
+    {
+      "id": "INC-03-0065-METRIC-75",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 59.79
+    },
+    {
+      "id": "INC-03-0065-METRIC-94",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 312.61
+    },
+    {
+      "id": "INC-03-0065-METRIC-113",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 20.31
+    },
+    {
+      "id": "INC-03-0065-METRIC-132",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 39.78
+    },
+    {
+      "id": "INC-03-0065-METRIC-151",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 20.31
+    },
+    {
+      "id": "INC-03-0065-METRIC-170",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 17.49
+    },
+    {
+      "id": "INC-03-0065-METRIC-189",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:07:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 2.47
+    },
+    {
+      "id": "INC-03-0065-METRIC-19",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:08:00.000Z",
+      "service": "gateway",
+      "metric": "latency_ms",
+      "value": 35.04
+    },
+    {
+      "id": "INC-03-0065-METRIC-38",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:08:00.000Z",
+      "service": "checkout-service",
+      "metric": "latency_ms",
+      "value": 75.79
+    },
+    {
+      "id": "INC-03-0065-METRIC-57",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:08:00.000Z",
+      "service": "checkout-service",
+      "metric": "error_rate",
+      "value": 0.49
+    },
+    {
+      "id": "INC-03-0065-METRIC-76",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:08:00.000Z",
+      "service": "payment-service",
+      "metric": "latency_ms",
+      "value": 65.84
+    },
+    {
+      "id": "INC-03-0065-METRIC-95",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:08:00.000Z",
+      "service": "payment-service",
+      "metric": "memory_mb",
+      "value": 323.27
+    },
+    {
+      "id": "INC-03-0065-METRIC-114",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:08:00.000Z",
+      "service": "inventory-service",
+      "metric": "cpu_percent",
+      "value": 17.27
+    },
+    {
+      "id": "INC-03-0065-METRIC-133",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:08:00.000Z",
+      "service": "inventory-service",
+      "metric": "latency_ms",
+      "value": 42.36
+    },
+    {
+      "id": "INC-03-0065-METRIC-152",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:08:00.000Z",
+      "service": "postgres",
+      "metric": "active_connections",
+      "value": 23.53
+    },
+    {
+      "id": "INC-03-0065-METRIC-171",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:08:00.000Z",
+      "service": "postgres",
+      "metric": "query_duration_ms",
+      "value": 12.22
+    },
+    {
+      "id": "INC-03-0065-METRIC-190",
+      "incidentId": "INC-03-0065",
+      "timestamp": "2026-05-10T10:08:00.000Z",
+      "service": "redis",
+      "metric": "latency_ms",
+      "value": 1.4
+    }
+  ]
+}

@@ -47,8 +47,32 @@ describe("evaluate script loaders", () => {
   });
 
   it("parses --fresh CLI flag and points CHECKPOINT_PATH to data/.eval-checkpoint.json", () => {
-    expect(parseEvaluateCliArgs([])).toEqual({ fresh: false });
-    expect(parseEvaluateCliArgs(["--fresh"])).toEqual({ fresh: true });
+    expect(parseEvaluateCliArgs([])).toEqual({
+      fresh: false,
+      dataset: "synthetic",
+      datasetDir: "data/external",
+      ablation: null,
+    });
+    expect(parseEvaluateCliArgs(["--fresh"])).toEqual({
+      fresh: true,
+      dataset: "synthetic",
+      datasetDir: "data/external",
+      ablation: null,
+    });
+    expect(parseEvaluateCliArgs(["--dataset", "external", "--dataset-dir", "data/external/sample", "--ablation", "topology"])).toEqual({
+      fresh: false,
+      dataset: "external",
+      datasetDir: "data/external/sample",
+      ablation: "topology",
+    });
+    expect(parseEvaluateCliArgs(["--dataset=external", "--dataset-dir=data/x"])).toEqual({
+      fresh: false,
+      dataset: "external",
+      datasetDir: "data/x",
+      ablation: null,
+    });
+    expect(() => parseEvaluateCliArgs(["--dataset", "bogus"])).toThrow(/Invalid value for --dataset/);
+    expect(() => parseEvaluateCliArgs(["--ablation", "bogus"])).toThrow(/Invalid value for --ablation/);
     expect(CHECKPOINT_PATH.endsWith(path.join("data", ".eval-checkpoint.json"))).toBe(true);
   });
 

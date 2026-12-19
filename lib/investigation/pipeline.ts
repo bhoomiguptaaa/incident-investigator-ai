@@ -43,6 +43,12 @@ export interface RunInvestigationParams {
    * topology falls back to the static simulator service map.
    */
   dependencies?: ServiceDependency[];
+  /**
+   * When false, omits topologySupport from the ranking score blend while
+   * keeping the prompt topology block intact. Used by Ablation E to measure
+   * the topology ranking weight directly.
+   */
+  topologyRankingEnabled?: boolean;
 }
 
 export interface CandidateDiagnostics {
@@ -121,6 +127,7 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
     topKSimilarIncidents = 3,
     validRootCauses,
     dependencies,
+    topologyRankingEnabled = true,
   } = params;
 
   const startedAt = Date.now();
@@ -249,7 +256,7 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
       historicalMatch,
       verifierSupport,
       contradictionCount: validated.contradictingEvidenceIds.length,
-      topologySupport,
+      ...(topologyRankingEnabled ? { topologySupport } : {}),
     });
 
     candidateDiagnostics.push({

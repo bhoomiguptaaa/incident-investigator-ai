@@ -25,7 +25,14 @@ import { buildIncidentSummary } from "@/lib/investigation/summary";
 import { buildHistoricalSummary } from "@/lib/investigation/historical-summary";
 import { loadRunbookFiles } from "@/lib/documents/load-runbook-files";
 import { loadIncidentManifests, type IncidentManifestFile } from "@/lib/dataset/load-incident-manifests";
-import { computeEvaluationSummary, type EvaluationCase, type EvaluationSummary } from "@/lib/evaluation/metrics";
+import {
+  computeEvaluationSummary,
+  computeMultiSeedSummary,
+  type EvaluationCase,
+  type EvaluationSummary,
+  type MultiSeedEvaluationSummary,
+} from "@/lib/evaluation/metrics";
+import { loadExternalDataset } from "@/lib/evaluation/external-dataset";
 import { evaluateHeuristicCase } from "@/lib/evaluation/heuristic-baseline";
 import { formatEvaluationMarkdown } from "@/lib/evaluation/markdown";
 import type { EvaluationBenchmarkEntry, EvaluationReport } from "@/lib/evaluation/report";
@@ -48,8 +55,46 @@ const FREE_TIER_RETRY_OPTIONS: GeminiRetryOptions = {
 
 type ManifestFile = IncidentManifestFile;
 
-function loadManifests(): ManifestFile[] {
+export type EvaluationDataset = "synthetic" | "external";
+
+export function loadManifests(
+  dataset: EvaluationDataset = "synthetic",
+  datasetDir: string = "data/external",
+): ManifestFile[] {
+  if (dataset === "external") {
+    const resolved = path.isAbsolute(datasetDir) ? datasetDir : path.resolve(ROOT_DIR, datasetDir);
+    const result = loadExternalDataset(resolved);
+    if (result.errors.length > 0) {
+      console.warn(`[evaluate] External dataset reported ${result.errors.length} skipped row(s)/incident(s).`);
+    }
+    return result.manifests;
+  }
   return loadIncidentManifests();
+}
+
+function buildSeedMap(manifests: ManifestFile[]): Map<string, number | string> {
+  const map = new Map<string, number | string>();
+  for (const manifest of manifests) {
+    map.set(manifest.incident.id, manifest.manifest.seed ?? 0);
+  }
+  return map;
+}
+
+function multiSeedForCases(
+  cases: EvaluationCase[],
+  seedByIncidentId: Map<string, number | string>,
+): MultiSeedEvaluationSummary {
+  const grouped = new Map<number | string, EvaluationCase[]>();
+  for (const c of cases) {
+    const seed = seedByIncidentId.get(c.incidentId) ?? 0;
+    const list = grouped.get(seed) ?? [];
+    list.push(c);
+    grouped.set(seed, list);
+  }
+  const runs = [...grouped.entries()]
+    .sort((a, b) => String(a[0]).localeCompare(String(b[0]), undefined, { numeric: true }))
+    .map(([seed, seedCases]) => ({ seed, cases: seedCases }));
+  return computeMultiSeedSummary(runs);
 }
 
 // This script only ever evaluates the generated synthetic dataset, where
@@ -151,6 +196,7 @@ async function runCase(
   llmProvider: LLMProvider,
   embeddingProvider: EmbeddingProvider,
   modelId: string,
+  options: { validRootCauses?: string[]; topologyRankingEnabled?: boolean } = {},
 ): Promise<{ evalCase: EvaluationCase; result: InvestigationResult | null }> {
   try {
     const result = await runInvestigation({
@@ -161,7 +207,8 @@ async function runCase(
       historicalIncidents,
       llmProvider,
       embeddingProvider,
-      validRootCauses: [...FAULT_SLUGS],
+      validRootCauses: options.validRootCauses ?? [...FAULT_SLUGS],
+      topologyRankingEnabled: options.topologyRankingEnabled,
     });
     return { evalCase: evaluationCaseFromResult(manifest, result, modelId), result };
   } catch (error) {
@@ -253,10 +300,49 @@ export interface EvalCheckpointStore {
   clear(): void;
 }
 
-export function parseEvaluateCliArgs(argv: string[] = process.argv.slice(2)): { fresh: boolean } {
-  return {
-    fresh: argv.includes("--fresh"),
-  };
+export interface EvaluateCliArgs {
+  fresh: boolean;
+  dataset: EvaluationDataset;
+  datasetDir: string;
+  ablation: "topology" | null;
+}
+
+export function parseEvaluateCliArgs(argv: string[] = process.argv.slice(2)): EvaluateCliArgs {
+  let dataset: EvaluationDataset = "synthetic";
+  let datasetDir = "data/external";
+  let ablation: "topology" | null = null;
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i]!;
+    const [flag, inlineValue] = arg.includes("=")
+      ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)]
+      : [arg, undefined];
+    const nextValue = () => {
+      if (inlineValue !== undefined) return inlineValue;
+      const value = argv[i + 1];
+      if (value === undefined) throw new Error(`Missing value for ${flag}`);
+      i += 1;
+      return value;
+    };
+
+    if (flag === "--dataset") {
+      const value = nextValue();
+      if (value !== "synthetic" && value !== "external") {
+        throw new Error(`Invalid value for --dataset: "${value}" (expected synthetic or external)`);
+      }
+      dataset = value;
+    } else if (flag === "--dataset-dir") {
+      datasetDir = nextValue();
+    } else if (flag === "--ablation") {
+      const value = nextValue();
+      if (value !== "topology") {
+        throw new Error(`Invalid value for --ablation: "${value}" (expected topology)`);
+      }
+      ablation = "topology";
+    }
+  }
+
+  return { fresh: argv.includes("--fresh"), dataset, datasetDir, ablation };
 }
 
 function loadCheckpointFile(checkpointPath: string): EvaluationCheckpointFile {
@@ -359,6 +445,9 @@ export async function runModelArm(params: {
   ablationName?: string;
   checkpoint?: EvalCheckpointStore;
   getRetryStats?: () => { retries: number; retryWaitMs: number };
+  datasetMode?: string;
+  validRootCauses?: string[];
+  topologyRankingEnabled?: boolean;
 }): Promise<{
   cases: EvaluationCase[];
   resolvedModelVersions: string[];
@@ -378,6 +467,9 @@ export async function runModelArm(params: {
     ablationName = "primary",
     checkpoint,
     getRetryStats,
+    datasetMode,
+    validRootCauses,
+    topologyRankingEnabled,
   } = params;
 
   const cases: EvaluationCase[] = [];
@@ -389,7 +481,9 @@ export async function runModelArm(params: {
 
   for (let i = 0; i < testManifests.length; i += 1) {
     const manifest = testManifests[i]!;
-    const cached = checkpoint?.get(modelId, ablationName, manifest.incident.id);
+    const seed = manifest.manifest.seed ?? 0;
+    const checkpointArm = datasetMode ? `${ablationName}:${datasetMode}:seed-${seed}` : ablationName;
+    const cached = checkpoint?.get(modelId, checkpointArm, manifest.incident.id);
     if (cached) {
       console.log(`  [${modelId} ${i + 1}/${testManifests.length}] resumed ${manifest.incident.id} (${ablationName})...`);
       cases.push(cached.evalCase);
@@ -406,7 +500,10 @@ export async function runModelArm(params: {
     console.log(`  [${modelId} ${i + 1}/${testManifests.length}] evaluating ${manifest.incident.id}...`);
     const history = allIncidentSummaries(manifest.incident.id);
     const retriesBefore = getRetryStats?.() ?? { retries: 0, retryWaitMs: 0 };
-    const { evalCase, result } = await runCase(manifest, documents, history, llmProvider, embeddingProvider, modelId);
+    const { evalCase, result } = await runCase(manifest, documents, history, llmProvider, embeddingProvider, modelId, {
+      validRootCauses,
+      topologyRankingEnabled,
+    });
     const retriesAfter = getRetryStats?.() ?? { retries: 0, retryWaitMs: 0 };
     const caseRetries = Math.max(0, retriesAfter.retries - retriesBefore.retries);
     const caseRetryWaitMs = Math.max(0, retriesAfter.retryWaitMs - retriesBefore.retryWaitMs);
@@ -429,7 +526,7 @@ export async function runModelArm(params: {
     }
 
     if (checkpoint && !evalCase.failed) {
-      checkpoint.set(modelId, ablationName, manifest.incident.id, {
+      checkpoint.set(modelId, checkpointArm, manifest.incident.id, {
         evalCase,
         resolvedModelVersions: result?.resolvedModelVersions ?? [],
         rankingScoreCorrect: rankingCorrectForCase,
@@ -470,13 +567,22 @@ function logSummary(label: string, summary: EvaluationSummary, retries = 0): voi
 }
 
 async function main() {
-  const { fresh } = parseEvaluateCliArgs();
+  const { fresh, dataset, datasetDir, ablation } = parseEvaluateCliArgs();
   const checkpoint = createEvalCheckpointManager(CHECKPOINT_PATH, { fresh });
   if (fresh) {
     console.log(`Cleared evaluation checkpoint at ${CHECKPOINT_PATH} (--fresh).`);
   }
 
-  const manifests = loadManifests();
+  const manifests = loadManifests(dataset, datasetDir);
+  if (manifests.length === 0) {
+    throw new Error(
+      dataset === "external"
+        ? `External dataset at ${datasetDir} has no valid incidents`
+        : "Synthetic dataset is empty; run scripts/generate-incidents.ts",
+    );
+  }
+  const validRootCauses = [...new Set(manifests.map((m) => m.manifest.fault ?? faultTruthOf(m)))];
+  const seedByIncidentId = buildSeedMap(manifests);
   const split = createStratifiedSplit(manifests.map((m) => ({ id: m.incident.id, fault: faultTruthOf(m) })));
   const splitByIncidentId = new Map(split.map((s) => [s.incidentId, s.split]));
   const testManifests = manifests.filter((m) => splitByIncidentId.get(m.incident.id) === "test");
@@ -499,6 +605,7 @@ async function main() {
     rateLimitRetries: 0,
     totalRetryWaitMs: 0,
     pricingNote: getModelPricing("heuristic-baseline")?.note,
+    multiSeed: multiSeedForCases(heuristicCases, seedByIncidentId),
     caseResults: toCaseResults(heuristicCases),
   };
 
@@ -513,6 +620,7 @@ async function main() {
   let modelScoreCorrect = 0;
   let withoutRetrievalCases: EvaluationCase[];
   let withoutHistoryCases: EvaluationCase[];
+  let topologyOffCases: EvaluationCase[] | null = null;
   const benchmarkEntries: EvaluationBenchmarkEntry[] = [heuristicEntry];
 
   if (!apiKey) {
@@ -531,6 +639,8 @@ async function main() {
       interRequestDelayMs: 0,
       ablationName: "primary",
       checkpoint,
+      datasetMode: dataset,
+      validRootCauses,
     });
     primaryCases = primaryArm.cases;
     rankingScoreCorrect = primaryArm.rankingScoreCorrect;
@@ -546,6 +656,7 @@ async function main() {
       rateLimitRetries: 0,
       totalRetryWaitMs: 0,
       pricingNote: getModelPricing("mock")?.note,
+      multiSeed: multiSeedForCases(primaryCases, seedByIncidentId),
       caseResults: toCaseResults(primaryCases),
     });
 
@@ -560,6 +671,8 @@ async function main() {
         interRequestDelayMs: 0,
         ablationName: "ablation_a_without_retrieval",
         checkpoint,
+        datasetMode: dataset,
+        validRootCauses,
       })
     ).cases;
 
@@ -574,8 +687,29 @@ async function main() {
         interRequestDelayMs: 0,
         ablationName: "ablation_b_without_history",
         checkpoint,
+        datasetMode: dataset,
+        validRootCauses,
       })
     ).cases;
+
+    if (ablation === "topology") {
+      topologyOffCases = (
+        await runModelArm({
+          testManifests,
+          documents,
+          allIncidentSummaries,
+          llmProvider,
+          embeddingProvider,
+          modelId: primaryModelId,
+          interRequestDelayMs: 0,
+          ablationName: "ablation_e_topology_off",
+          checkpoint,
+          datasetMode: dataset,
+          validRootCauses,
+          topologyRankingEnabled: false,
+        })
+      ).cases;
+    }
   } else {
     const embeddingModelName = process.env.GEMINI_EMBED_MODEL?.trim() || "gemini-embedding-001";
     const rawEmbeddingProvider = createGeminiEmbeddingProvider({
@@ -586,10 +720,9 @@ async function main() {
     embeddingProvider = createMemoizedEmbeddingProvider(rawEmbeddingProvider);
     documents = await loadEmbeddedDocuments(embeddingProvider);
 
-    // Pre-warm both the 56 historical incident summaries and the 16 test query
-    // summaries before any model benchmark timer starts, so Model #1 and
-    // Model #2 experience identical retrieval latency and avoid duplicate
-    // embedding quota usage across benchmark runs and ablations.
+    // Pre-warm all historical incident summaries and test query summaries before
+    // any model benchmark timer starts, so all models experience identical
+    // retrieval latency and avoid duplicate embedding quota usage across runs.
     const testSummaries = testManifests.map((m) => buildIncidentSummary(m.incident, m.logEvents, m.metricEvents));
     await embeddingProvider.embed(testSummaries);
     if (testManifests[0]) {
@@ -649,6 +782,8 @@ async function main() {
         ablationName: "primary",
         checkpoint,
         getRetryStats: () => stats,
+        datasetMode: dataset,
+        validRootCauses,
       });
 
       primaryResultsByModel.set(modelId, {
@@ -670,6 +805,7 @@ async function main() {
         rateLimitRetries: arm.rateLimitRetries,
         totalRetryWaitMs: arm.totalRetryWaitMs,
         pricingNote: getModelPricing(modelId)?.note,
+        multiSeed: multiSeedForCases(arm.cases, seedByIncidentId),
         caseResults: toCaseResults(arm.cases),
       });
     }
@@ -692,6 +828,8 @@ async function main() {
         ablationName: "ablation_a_without_retrieval",
         checkpoint,
         getRetryStats: () => primaryData.stats,
+        datasetMode: dataset,
+        validRootCauses,
       })
     ).cases;
 
@@ -708,8 +846,31 @@ async function main() {
         ablationName: "ablation_b_without_history",
         checkpoint,
         getRetryStats: () => primaryData.stats,
+        datasetMode: dataset,
+        validRootCauses,
       })
     ).cases;
+
+    if (ablation === "topology") {
+      console.log(`Running Ablation E (topology ranking weight off) for ${primaryModelId}...`);
+      topologyOffCases = (
+        await runModelArm({
+          testManifests,
+          documents,
+          allIncidentSummaries,
+          llmProvider: primaryData.provider,
+          embeddingProvider,
+          modelId: primaryModelId,
+          interRequestDelayMs,
+          ablationName: "ablation_e_topology_off",
+          checkpoint,
+          getRetryStats: () => primaryData.stats,
+          datasetMode: dataset,
+          validRootCauses,
+          topologyRankingEnabled: false,
+        })
+      ).cases;
+    }
   }
 
   const ablationCaseCount = testManifests.length || 1;
@@ -723,6 +884,7 @@ async function main() {
   for (const s of split) splitCounts[s.split] += 1;
 
   const primarySummary = computeEvaluationSummary(primaryCases);
+  const primaryMultiSeed = multiSeedForCases(primaryCases, seedByIncidentId);
   const embeddingModelLabel = embeddingProvider.model ?? embeddingProvider.name;
 
   const benchmarkedModelNames = benchmarkEntries.filter((e) => e.kind === "llm").map((e) => e.model);
@@ -739,16 +901,34 @@ async function main() {
         "Generated with the default mock LLM/embedding providers (no GEMINI_API_KEY set) alongside the deterministic non-LLM heuristic baseline; this is a baseline for the pipeline's mechanics, not a claim about Gemini's diagnostic quality.",
         "The mock LLM matches candidate faults by keyword co-occurrence in evidence text, without judging whether a metric's *value* is anomalous. Re-running with a real GEMINI_API_KEY benchmarks live Gemini models and records real token usage and latency.",
         "Heuristic baseline ranks candidate root causes strictly from per-service raw log error/warning volume and time-series metric anomalies mapped across the static service topology (zero LLM calls, $0.00 cost).",
-        "evidenceRecallAt5 is computed against the full evidence catalog per case, not only the top 5 retrieved documents, since log/metric evidence is attached directly rather than retrieved by similarity.",
+        "evidenceRecallAt5 is computed against the full evidence catalog per case (not only the top 5 retrieved documents, since log/metric evidence is attached directly rather than retrieved by similarity).",
       ];
+
+  if (primaryMultiSeed.seedCount > 1) {
+    notes.push(
+      `Multi-seed aggregation groups held-out test cases by manifest seed (${primaryMultiSeed.seedCount} seeds) and reports the mean ± 95% confidence interval across seeds using Student's t critical values.`,
+    );
+  }
+  if (dataset === "external") {
+    notes.push(
+      `Dataset source: external adapter input at ${datasetDir} (${manifests.length} incidents).`, 
+    );
+  }
+  if (ablation === "topology") {
+    notes.push(
+      "Ablation E compares topologySupport on vs off in the ranking score blend; the topology prompt block stays in both arms, so this measures ranking weight only.",
+    );
+  }
 
   const report: EvaluationReport = {
     generatedAt: new Date().toISOString(),
     model: primaryModelId,
     embeddingModel: embeddingModelLabel,
     datasetSize: manifests.length,
+    dataset,
     splitCounts,
     primary: primarySummary,
+    multiSeed: primaryMultiSeed,
     heuristicBaseline: heuristicSummary,
     benchmarks: benchmarkEntries,
     ablations: {
@@ -762,6 +942,14 @@ async function main() {
       },
       c_ranking_score_vs_model_score: ablationC,
       d_vector_only_vs_hybrid_retrieval: ablationD,
+      ...(topologyOffCases
+        ? {
+            e_topology_ranking_on_vs_off: {
+              withTopology: primarySummary,
+              withoutTopology: computeEvaluationSummary(topologyOffCases),
+            },
+          }
+        : {}),
     },
     notes,
   };
@@ -784,4 +972,4 @@ if (process.argv[1] === import.meta.filename) {
   });
 }
 
-export { CHECKPOINT_PATH, loadManifests, loadEmbeddedDocuments };
+export { CHECKPOINT_PATH, loadEmbeddedDocuments };

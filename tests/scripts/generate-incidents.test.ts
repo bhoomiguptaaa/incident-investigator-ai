@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { generateOneIncident } from "../../scripts/generate-incidents";
+import { generateOneIncident, parseGenerateCliArgs } from "../../scripts/generate-incidents";
+import { HARD_SCENARIO_CYCLE, applyScenario } from "@/simulator/fault-injection/scenarios";
 import { FAULT_SLUGS } from "@/simulator/fault-injection/index";
 import { INCIDENT_STATUSES } from "@/lib/types";
 
@@ -71,5 +72,100 @@ describe("generateOneIncident", () => {
     }
     expect(titles.size).toBeGreaterThan(1);
     expect(severities.size).toBeGreaterThan(1);
+  });
+});
+
+describe("harder scenarios", () => {
+  it("injects a secondary fault for multi_fault with manifest metadata", () => {
+    const standard = generateOneIncident("memory_leak", "INC-SCENARIO-STD");
+    const multi = generateOneIncident("memory_leak", "INC-SCENARIO-STD", { scenario: "multi_fault" });
+    expect(multi.manifest.scenario).toBe("multi_fault");
+    expect(multi.manifest.secondaryFaults?.length).toBe(1);
+    expect(multi.manifest.secondaryFaults?.[0]).not.toBe("memory_leak");
+    expect(multi.logEvents.length).toBeGreaterThan(standard.logEvents.length);
+    expect(multi.metricEvents.length).toBeGreaterThan(standard.metricEvents.length);
+  });
+
+  it("adds high-volume benign info/warn chatter for noisy_logs", () => {
+    const standard = generateOneIncident("cpu_spike", "INC-SCENARIO-NOISE");
+    const noisy = generateOneIncident("cpu_spike", "INC-SCENARIO-NOISE", { scenario: "noisy_logs" });
+    expect(noisy.manifest.scenario).toBe("noisy_logs");
+    expect(noisy.logEvents.length - standard.logEvents.length).toBeGreaterThanOrEqual(72);
+    const benign = noisy.logEvents.filter((e) => /health check|retry budget|metrics scrape|background cache/i.test(e.template));
+    expect(benign.length).toBeGreaterThan(0);
+    expect(noisy.manifest.secondaryFaults).toBeUndefined();
+  });
+
+  it("adds red-herring error spikes on a service unrelated to the root cause", () => {
+    const primary = generateOneIncident("redis_unavailable", "INC-SCENARIO-HERRING");
+    const scenarioResult = applyScenario({
+      incidentId: "INC-SCENARIO-HERRING",
+      startedAt: new Date(primary.incident.startedAt),
+      primaryFault: "redis_unavailable",
+      primary: {
+        logEvents: primary.logEvents,
+        metricEvents: primary.metricEvents,
+        manifest: primary.manifest,
+      },
+      scenario: "red_herring",
+    });
+    expect(scenarioResult.manifest.scenario).toBe("red_herring");
+    expect(scenarioResult.manifest.redHerringServices?.length).toBe(1);
+    const redService = scenarioResult.manifest.redHerringServices![0]!;
+    expect(primary.manifest.affectedServices).not.toContain(redService);
+    expect(primary.manifest.rootService).not.toBe(redService);
+    const redErrors = scenarioResult.logEvents.filter((e) => e.service === redService && (e.level === "error" || e.level === "warn"));
+    expect(redErrors.length).toBeGreaterThan(0);
+    const redMetrics = scenarioResult.metricEvents.filter((e) => e.service === redService && e.metric === "error_rate");
+    expect(redMetrics.length).toBe(12);
+    expect(Math.max(...redMetrics.map((e) => e.value))).toBeGreaterThan(15);
+  });
+
+  it("combines all three harder mechanisms and preserves the scenario label", () => {
+    const combined = generateOneIncident("bad_config_deploy", "INC-SCENARIO-COMBINED", { scenario: "combined" });
+    expect(combined.manifest.scenario).toBe("combined");
+    expect(combined.manifest.secondaryFaults?.length).toBe(1);
+    expect(combined.manifest.redHerringServices?.length).toBe(1);
+    const standard = generateOneIncident("bad_config_deploy", "INC-SCENARIO-COMBINED");
+    expect(combined.logEvents.length).toBeGreaterThan(standard.logEvents.length + 70);
+  });
+
+  it("cycles difficult scenarios across seeds and count in multi-seed mode", () => {
+    expect(HARD_SCENARIO_CYCLE).toContain("multi_fault");
+    expect(HARD_SCENARIO_CYCLE).toContain("noisy_logs");
+    expect(HARD_SCENARIO_CYCLE).toContain("red_herring");
+    const generated = generateOneIncident("db_slow_query", "INC-SEED-3", {
+      scenario: HARD_SCENARIO_CYCLE[8],
+      seed: 3,
+    });
+    expect(generated.manifest.seed).toBe(3);
+    expect(generated.manifest.scenario).toBe("standard");
+  });
+});
+
+describe("parseGenerateCliArgs", () => {
+  it("preserves legacy defaults without --seeds", () => {
+    expect(parseGenerateCliArgs([])).toEqual({ seeds: null, perSeedCount: 7 });
+  });
+
+  it("expands --seeds 3 into seeds 1..3 and honors --count", () => {
+    expect(parseGenerateCliArgs(["--seeds", "3", "--count", "9"])).toEqual({
+      seeds: [1, 2, 3],
+      perSeedCount: 9,
+    });
+  });
+
+  it("parses comma lists and inline equals forms", () => {
+    expect(parseGenerateCliArgs(["--seeds=11,22,33", "--count=9"])).toEqual({
+      seeds: [11, 22, 33],
+      perSeedCount: 9,
+    });
+    expect(parseGenerateCliArgs(["--seeds", "2"])).toEqual({ seeds: [1, 2], perSeedCount: 9 });
+  });
+
+  it("rejects invalid seed and count values", () => {
+    expect(() => parseGenerateCliArgs(["--seeds", "0"])).toThrow(/Invalid value for --seeds/);
+    expect(() => parseGenerateCliArgs(["--seeds", "1,x"])).toThrow(/Invalid value for --seeds/);
+    expect(() => parseGenerateCliArgs(["--seeds", "2", "--count", "-1"])).toThrow(/Invalid value for --count/);
   });
 });
