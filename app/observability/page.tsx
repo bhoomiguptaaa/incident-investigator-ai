@@ -1,6 +1,7 @@
 import { getRepository } from "@/lib/db/index";
 import { computeObservabilitySummary, recentInvestigationMetrics } from "@/lib/observability/metrics";
 import { StatCard } from "@/components/StatCard";
+import type { InvestigationMetric } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,13 @@ function formatDate(iso: string): string {
 
 export default async function ObservabilityPage() {
   const repository = getRepository();
-  const metrics = await repository.listInvestigationMetrics();
+  let metrics: InvestigationMetric[] = [];
+  let loadError: string | null = null;
+  try {
+    metrics = await repository.listInvestigationMetrics();
+  } catch (error) {
+    loadError = error instanceof Error ? error.message : String(error);
+  }
   const summary = computeObservabilitySummary(metrics);
   const recent = recentInvestigationMetrics(metrics, 25);
 
@@ -35,6 +42,16 @@ export default async function ObservabilityPage() {
           Runtime metrics for investigations run through the API, webhook, and streaming endpoints.
         </p>
       </div>
+
+      {loadError ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+        >
+          <p className="font-semibold">Could not load investigation metrics.</p>
+          <p className="mt-1 break-words font-mono text-xs">{loadError}</p>
+        </div>
+      ) : null}
 
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <StatCard label="Total investigations" value={String(summary.totalInvestigations)} />

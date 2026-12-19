@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { createSupabaseRepositoryFromClient } from "@/lib/db/supabase-repository";
+import { createSupabaseRepositoryFromClient, supabaseError } from "@/lib/db/supabase-repository";
 import { createFakeSupabaseClient } from "./fake-supabase-client";
 import type { Incident, LogEvent, MetricEvent, DocumentRecord, AnalysisRun, Prediction, Evidence, Recommendation, Feedback } from "@/lib/types";
 
@@ -185,6 +185,41 @@ describe("Supabase repository (against a fake postgrest client)", () => {
     expect(metrics).toHaveLength(2);
     expect(metrics).toContainEqual(ok);
     expect(metrics).toContainEqual(failed);
+  });
+
+  it("wraps raw Supabase error objects in a real Error with operation and PostgREST fields", async () => {
+    const raw = {
+      code: "PGRST205",
+      message: "Could not find the table 'public.incidents' in the schema cache",
+      details: "some details",
+      hint: "reload schema",
+    };
+    const wrapped = supabaseError("select incidents", raw);
+    expect(wrapped).toBeInstanceOf(Error);
+    expect(wrapped.name).toBe("SupabaseError");
+    expect(wrapped.message).toContain("select incidents");
+    expect(wrapped.message).toContain("PGRST205");
+    expect(wrapped.message).toContain(raw.message);
+    expect(wrapped.message).toContain("some details");
+    expect(wrapped.message).toContain("reload schema");
+    expect(wrapped.cause).toBe(raw);
+
+    const failingClient = {
+      from() {
+        const result = Promise.resolve({ data: null, error: raw });
+        const builder: Record<string, unknown> = {
+          select: () => builder,
+          eq: () => builder,
+          or: () => builder,
+          is: () => builder,
+          then: result.then.bind(result),
+        };
+        return builder;
+      },
+    };
+    const failingRepo = createSupabaseRepositoryFromClient(failingClient as never);
+    await expect(failingRepo.listIncidents(null)).rejects.toBeInstanceOf(Error);
+    await expect(failingRepo.listIncidents(null)).rejects.toThrow(/PGRST205/);
   });
 
   it("round-trips services and service dependencies", async () => {
