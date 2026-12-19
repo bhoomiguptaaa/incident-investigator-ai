@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { AnalysisRun, Evidence, Prediction, Recommendation } from "@/lib/types";
 import type { EvidenceCatalogItem } from "@/lib/gemini/types";
 import type {
@@ -10,6 +10,7 @@ import type {
 } from "@/lib/investigation/stream-events";
 import { RootCauseView, type ExpandedEvidenceState } from "@/components/RootCauseView";
 import { ProviderBadge } from "@/components/ProviderBadge";
+import { useIncidentEvidence } from "@/components/IncidentEvidenceContext";
 
 interface InvestigateResponse {
   analysisRun: AnalysisRun;
@@ -96,6 +97,15 @@ export function InvestigatePanel({
   groundTruth = null,
   onExpandedEvidenceChange,
 }: InvestigatePanelProps) {
+  const sharedEvidence = useIncidentEvidence();
+  const setSharedEvidence = sharedEvidence?.setExpanded;
+  const handleExpandedEvidenceChange = useCallback(
+    (state: ExpandedEvidenceState) => {
+      setSharedEvidence?.(state);
+      onExpandedEvidenceChange?.(state);
+    },
+    [setSharedEvidence, onExpandedEvidenceChange],
+  );
   const [status, setStatus] = useState<"idle" | "loading" | "error" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<InvestigateResponse | null>(null);
@@ -329,7 +339,7 @@ export function InvestigatePanel({
             evidence={result.evidence}
             evidenceCatalog={result.evidenceCatalog}
             groundTruth={groundTruth}
-            onExpandedEvidenceChange={onExpandedEvidenceChange}
+            onExpandedEvidenceChange={handleExpandedEvidenceChange}
           />
         </div>
       ) : null}

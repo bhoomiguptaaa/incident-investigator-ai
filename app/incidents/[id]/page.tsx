@@ -16,6 +16,7 @@ import { PreviousInvestigation } from "@/components/PreviousInvestigation";
 import { StickyIncidentHeader } from "@/components/StickyIncidentHeader";
 import { ServiceDependencyStrip } from "@/components/ServiceDependencyStrip";
 import { SimilarIncidentsPreview } from "@/components/SimilarIncidentsPreview";
+import { IncidentEvidenceProvider } from "@/components/IncidentEvidenceContext";
 import { formatUtcDateTime } from "@/lib/format/date";
 import type { Evidence, Prediction, Recommendation } from "@/lib/types";
 
@@ -158,42 +159,42 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
         </span>
       </section>
 
-      <section id="investigation" className="scroll-mt-16">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-200">Investigation</h2>
-          <Link href={`/incidents/${incident.id}/similar`} className="text-xs text-sky-400 hover:underline">
-            View similar incidents →
-          </Link>
-        </div>
-        <div className="mb-4">
-          <SimilarIncidentsPreview similar={similarIncidents} />
-        </div>
-        <div className="rounded-lg border border-slate-800 bg-slate-900/20 p-5">
-          {hasPreviousRun && latestRun ? (
-            <PreviousInvestigation
-              analysisRun={latestRun}
-              predictions={previousPredictions}
-              recommendations={previousRecommendations}
-              evidence={previousEvidence}
+      <IncidentEvidenceProvider>
+        <section id="investigation" className="scroll-mt-16">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-200">Investigation</h2>
+            <Link href={`/incidents/${incident.id}/similar`} className="text-xs text-sky-400 hover:underline">
+              View similar incidents →
+            </Link>
+          </div>
+          <div className="mb-4">
+            <SimilarIncidentsPreview similar={similarIncidents} />
+          </div>
+          <div className="rounded-lg border border-slate-800 bg-slate-900/20 p-5">
+            {hasPreviousRun && latestRun ? (
+              <PreviousInvestigation
+                analysisRun={latestRun}
+                predictions={previousPredictions}
+                recommendations={previousRecommendations}
+                evidence={previousEvidence}
+                groundTruth={incident.rootCauseTruth}
+              />
+            ) : null}
+            <InvestigatePanel
+              incidentId={incident.id}
+              hasPreviousRun={hasPreviousRun}
               groundTruth={incident.rootCauseTruth}
             />
-          ) : null}
-          <InvestigatePanel
-            incidentId={incident.id}
-            hasPreviousRun={hasPreviousRun}
-            groundTruth={incident.rootCauseTruth}
-          />
-        </div>
-      </section>
+          </div>
+        </section>
 
-      <section>
-        <h2 className="mb-3 text-sm font-semibold text-slate-200">
-          Timeline <span className="font-normal text-slate-500">({timeline.length} events)</span>
-        </h2>
-        <div className="max-h-[32rem] overflow-y-auto rounded-lg border border-slate-800 bg-slate-900/20 p-3">
+        <section>
+          <h2 className="mb-3 text-sm font-semibold text-slate-200">
+            Timeline <span className="font-normal text-slate-500">({timeline.length} events)</span>
+          </h2>
           <Timeline entries={timeline} />
-        </div>
-      </section>
+        </section>
+      </IncidentEvidenceProvider>
     </main>
   );
 }
