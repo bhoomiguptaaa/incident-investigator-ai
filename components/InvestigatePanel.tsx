@@ -3,6 +3,11 @@
 import { useState } from "react";
 import type { AnalysisRun, Evidence, Prediction, Recommendation } from "@/lib/types";
 import type { EvidenceCatalogItem } from "@/lib/gemini/types";
+import type {
+  StreamCitation,
+  StreamHypothesis,
+  InvestigationStreamEvent,
+} from "@/lib/investigation/stream-events";
 
 interface InvestigateResponse {
   analysisRun: AnalysisRun;
@@ -11,6 +16,17 @@ interface InvestigateResponse {
   recommendations: Recommendation[];
   evidenceCatalog: EvidenceCatalogItem[];
   finalRootCause: string;
+}
+
+interface StageEntry {
+  type: string;
+  label: string;
+  detail: string;
+}
+
+interface PartialHypotheses {
+  hypotheses: StreamHypothesis[];
+  citations: StreamCitation[];
 }
 
 function catalogKey(sourceType: string, sourceId: string): string {
@@ -49,35 +65,141 @@ function EvidenceList({
   );
 }
 
+function stageEntryFromEvent(event: InvestigationStreamEvent): StageEntry | null {
+  if (event.type === "telemetry") {
+    return {
+      type: "telemetry",
+      label: "Telemetry summary & anomaly filtering",
+      detail: `${event.logEventCount} log events · ${event.metricEventCount} metric points · ${event.anomalyCount} anomalous windows`,
+    };
+  }
+  if (event.type === "context") {
+    const topService = event.rootCauseServices[0]?.service;
+    return {
+      type: "context",
+      label: "Retrieval & topology context",
+      detail: `${event.retrievedDocuments} runbooks · ${event.similarIncidents} similar incidents · ${event.evidenceCatalogSize} evidence items${topService ? ` · top service ${topService}` : ""}`,
+    };
+  }
+  if (event.type === "hypotheses") {
+    return {
+      type: "hypotheses",
+      label: "Ranked root-cause hypotheses & evidence citations",
+      detail: `${event.hypotheses.length} hypotheses · ${event.citations.length} citations`,
+    };
+  }
+  return null;
+}
+
 export function InvestigatePanel({ incidentId }: { incidentId: string }) {
   const [status, setStatus] = useState<"idle" | "loading" | "error" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<InvestigateResponse | null>(null);
+  const [stages, setStages] = useState<StageEntry[]>([]);
+  const [partialHypotheses, setPartialHypotheses] = useState<PartialHypotheses | null>(null);
+
+  function showHttpError(httpStatus: number, body: { error?: string }): void {
+    if (httpStatus === 429) {
+      setError("Rate limit exceeded — too many investigations requested in a short window. Wait a moment and try again.");
+    } else if (httpStatus === 502) {
+      setError(`Investigation pipeline failed: ${body.error ?? "unknown error from the model provider."}`);
+    } else {
+      setError(body.error ?? `Investigation request failed (HTTP ${httpStatus}).`);
+    }
+    setStatus("error");
+  }
+
+  async function runJsonFallback(): Promise<boolean> {
+    const response = await fetch(`/api/incidents/${incidentId}/investigate`, { method: "POST" });
+    const body = await response.json();
+
+    if (!response.ok) {
+      showHttpError(response.status, body);
+      return false;
+    }
+
+    setResult(body as InvestigateResponse);
+    setStatus("done");
+    return true;
+  }
 
   async function runInvestigation() {
     setStatus("loading");
     setError(null);
-    try {
-      const response = await fetch(`/api/incidents/${incidentId}/investigate`, { method: "POST" });
-      const body = await response.json();
+    setResult(null);
+    setStages([]);
+    setPartialHypotheses(null);
 
+    try {
+      const response = await fetch(`/api/incidents/${incidentId}/investigate/stream`, { method: "POST" });
       if (!response.ok) {
-        if (response.status === 429) {
-          setError("Rate limit exceeded — too many investigations requested in a short window. Wait a moment and try again.");
-        } else if (response.status === 502) {
-          setError(`Investigation pipeline failed: ${body.error ?? "unknown error from the model provider."}`);
-        } else {
-          setError(body.error ?? `Investigation request failed (HTTP ${response.status}).`);
-        }
-        setStatus("error");
+        const body = (await response.json().catch(() => ({}))) as { error?: string };
+        showHttpError(response.status, body);
         return;
       }
+      if (!response.body) {
+        throw new Error("Streaming response has no body");
+      }
 
-      setResult(body as InvestigateResponse);
-      setStatus("done");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let sawFinal = false;
+      let sawError = false;
+
+      const processLine = (line: string): void => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        const event = JSON.parse(trimmed) as InvestigationStreamEvent;
+        if (event.type === "final") {
+          sawFinal = true;
+          setResult(event.report);
+          return;
+        }
+        if (event.type === "error") {
+          sawError = true;
+          setError(event.error);
+          setStatus("error");
+          return;
+        }
+        const stage = stageEntryFromEvent(event);
+        if (stage) {
+          setStages((previous) => [...previous, stage]);
+        }
+        if (event.type === "hypotheses") {
+          setPartialHypotheses({ hypotheses: event.hypotheses, citations: event.citations });
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let newlineIndex = buffer.indexOf("\n");
+        while (newlineIndex >= 0) {
+          processLine(buffer.slice(0, newlineIndex));
+          buffer = buffer.slice(newlineIndex + 1);
+          newlineIndex = buffer.indexOf("\n");
+        }
+      }
+      buffer += decoder.decode();
+      if (buffer.trim().length > 0) processLine(buffer);
+
+      if (sawFinal) {
+        setStatus("done");
+        return;
+      }
+      if (sawError) return;
+      throw new Error("Stream ended before the final report");
     } catch {
-      setError("Network error while contacting the investigation pipeline. Check your connection and try again.");
-      setStatus("error");
+      // Graceful fallback: if streaming failed before an explicit error event,
+      // retry with the existing non-streaming JSON endpoint.
+      try {
+        await runJsonFallback();
+      } catch {
+        setError("Network error while contacting the investigation pipeline. Check your connection and try again.");
+        setStatus("error");
+      }
     }
   }
 
@@ -126,9 +248,51 @@ export function InvestigatePanel({ incidentId }: { incidentId: string }) {
         </div>
       ) : null}
 
-      {status === "loading" ? (
-        <div className="rounded-lg border border-slate-800 bg-slate-900/30 px-4 py-6 text-center text-sm text-slate-400">
-          Running RAG retrieval, candidate generation, and evidence verification...
+      {status === "loading" || stages.length > 0 ? (
+        <div className="rounded-lg border border-slate-800 bg-slate-900/30 px-4 py-4 text-sm">
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">Investigation progress</div>
+          {stages.length === 0 && status === "loading" ? (
+            <p className="mt-2 text-slate-400">Starting investigation...</p>
+          ) : (
+            <ol className="mt-2 flex flex-col gap-2">
+              {stages.map((stage, index) => (
+                <li key={`${stage.type}-${index}`} className="flex items-start gap-2">
+                  <span className="mt-0.5 text-emerald-400">✓</span>
+                  <div>
+                    <div className="font-medium text-slate-200">{stage.label}</div>
+                    <div className="text-xs text-slate-500">{stage.detail}</div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+          {status === "loading" && stages.length > 0 ? (
+            <p className="mt-2 text-xs text-slate-500">Working on the next stage...</p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {partialHypotheses && !result && status === "loading" ? (
+        <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-4">
+          <h3 className="mb-2 text-sm font-semibold text-slate-200">Ranked candidates so far</h3>
+          <ol className="flex flex-col gap-2">
+            {partialHypotheses.hypotheses.map((hypothesis) => (
+              <li key={hypothesis.rootCause} className="text-sm text-slate-300">
+                <span className="mr-2 font-mono text-xs text-slate-500">#{hypothesis.rank}</span>
+                {hypothesis.rootCause}
+                <span className="ml-2 text-xs text-slate-500">score {hypothesis.confidence.toFixed(2)}</span>
+              </li>
+            ))}
+          </ol>
+          {partialHypotheses.citations.length > 0 ? (
+            <ul className="mt-3 flex flex-col gap-1">
+              {partialHypotheses.citations.slice(0, 5).map((citation, index) => (
+                <li key={`${citation.rootCause}-${citation.sourceId}-${index}`} className="text-xs text-slate-400">
+                  {citation.rootCause}: {citation.summary}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       ) : null}
 

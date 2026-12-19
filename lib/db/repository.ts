@@ -10,6 +10,7 @@ import type {
   Evidence,
   Recommendation,
   Feedback,
+  InvestigationMetric,
 } from "@/lib/types";
 
 export interface RepositorySeed {
@@ -51,4 +52,7 @@ export interface Repository {
 
   saveFeedback(feedback: Feedback): Promise<void>;
   listFeedback(): Promise<Feedback[]>;
+
+  saveInvestigationMetric(metric: InvestigationMetric): Promise<void>;
+  listInvestigationMetrics(): Promise<InvestigationMetric[]>;
 }

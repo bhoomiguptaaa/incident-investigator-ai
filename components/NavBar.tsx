@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/incidents", label: "Incidents" },
   { href: "/incidents/upload", label: "Upload", requiresAuth: true },
   { href: "/evaluation", label: "Evaluation" },
+  { href: "/observability", label: "Observability" },
   { href: "/about", label: "About" },
 ];
 

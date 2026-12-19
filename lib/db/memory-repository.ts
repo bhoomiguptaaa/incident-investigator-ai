@@ -11,6 +11,7 @@ import type {
   Evidence,
   Recommendation,
   Feedback,
+  InvestigationMetric,
 } from "@/lib/types";
 
 export function createMemoryRepository(seed: RepositorySeed = {}): Repository {
@@ -25,6 +26,7 @@ export function createMemoryRepository(seed: RepositorySeed = {}): Repository {
   const evidenceByPrediction = new Map<string, Evidence[]>();
   const recommendationsByRun = new Map<string, Recommendation[]>();
   const feedbackEntries: Feedback[] = [];
+  const investigationMetrics: InvestigationMetric[] = [];
 
   for (const event of seed.logEvents ?? []) {
     const list = logEvents.get(event.incidentId) ?? [];
@@ -142,6 +144,13 @@ export function createMemoryRepository(seed: RepositorySeed = {}): Repository {
     },
     async listFeedback() {
       return feedbackEntries;
+    },
+
+    async saveInvestigationMetric(metric) {
+      investigationMetrics.push(metric);
+    },
+    async listInvestigationMetrics() {
+      return [...investigationMetrics];
     },
   };
 }

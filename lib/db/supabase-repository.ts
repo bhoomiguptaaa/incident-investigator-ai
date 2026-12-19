@@ -12,6 +12,7 @@ import type {
   Evidence,
   Recommendation,
   Feedback,
+  InvestigationMetric,
 } from "@/lib/types";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -114,6 +115,24 @@ function evidenceFromRow(row: Record<string, unknown>): Evidence {
     sourceType: row.source_type as Evidence["sourceType"],
     sourceId: row.source_id as string,
     supportType: row.support_type as Evidence["supportType"],
+  };
+}
+
+function investigationMetricFromRow(row: Record<string, unknown>): InvestigationMetric {
+  return {
+    id: row.id as string,
+    incidentId: row.incident_id as string,
+    model: row.model as string,
+    resolvedModelVersion: (row.resolved_model_version as string | null) ?? null,
+    latencyMs: row.latency_ms as number,
+    promptTokens: row.prompt_tokens as number,
+    completionTokens: row.completion_tokens as number,
+    thinkingTokens: row.thinking_tokens as number,
+    totalTokens: row.total_tokens as number,
+    estimatedCostUsd: row.estimated_cost_usd as number,
+    status: row.status as InvestigationMetric["status"],
+    error: (row.error as string | null) ?? null,
+    createdAt: row.created_at as string,
   };
 }
 
@@ -353,6 +372,33 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
         rating: (row.rating as number | null) ?? null,
         createdAt: row.created_at as string,
       }));
+    },
+
+    async saveInvestigationMetric(metric) {
+      const { error } = await client.from("investigation_metrics").insert({
+        id: metric.id,
+        incident_id: metric.incidentId,
+        model: metric.model,
+        resolved_model_version: metric.resolvedModelVersion,
+        latency_ms: metric.latencyMs,
+        prompt_tokens: metric.promptTokens,
+        completion_tokens: metric.completionTokens,
+        thinking_tokens: metric.thinkingTokens,
+        total_tokens: metric.totalTokens,
+        estimated_cost_usd: metric.estimatedCostUsd,
+        status: metric.status,
+        error: metric.error,
+        created_at: metric.createdAt,
+      });
+      if (error) throw error;
+    },
+    async listInvestigationMetrics() {
+      const { data, error } = await client
+        .from("investigation_metrics")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []).map(investigationMetricFromRow);
     },
   };
 }

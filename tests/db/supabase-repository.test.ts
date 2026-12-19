@@ -154,6 +154,39 @@ describe("Supabase repository (against a fake postgrest client)", () => {
     expect(await r.listFeedback()).toEqual([feedback]);
   });
 
+  it("round-trips investigation observability metrics including failed rows", async () => {
+    const r = repo();
+    const ok = {
+      id: "METRIC-1",
+      incidentId: "INC-1",
+      model: "gemini-3.1-flash-lite",
+      resolvedModelVersion: "gemini-3.1-flash-lite-001",
+      latencyMs: 450,
+      promptTokens: 1000,
+      completionTokens: 100,
+      thinkingTokens: 20,
+      totalTokens: 1120,
+      estimatedCostUsd: 0.0004,
+      status: "succeeded" as const,
+      error: null,
+      createdAt: "2026-01-01T00:00:00.000Z",
+    };
+    const failed = {
+      ...ok,
+      id: "METRIC-2",
+      resolvedModelVersion: null,
+      status: "failed" as const,
+      error: "upstream timeout",
+    };
+    await r.saveInvestigationMetric(ok);
+    await r.saveInvestigationMetric(failed);
+
+    const metrics = await r.listInvestigationMetrics();
+    expect(metrics).toHaveLength(2);
+    expect(metrics).toContainEqual(ok);
+    expect(metrics).toContainEqual(failed);
+  });
+
   it("round-trips services and service dependencies", async () => {
     const r = repo();
     await r.upsertService({ id: "postgres", name: "Postgres", type: "database" });
