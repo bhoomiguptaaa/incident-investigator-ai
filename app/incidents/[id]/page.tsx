@@ -3,15 +3,26 @@ import { notFound } from "next/navigation";
 import { getRepository } from "@/lib/db/index";
 import { getCurrentUser } from "@/lib/auth/server-component-context";
 import { buildTimeline } from "@/lib/investigation/timeline";
+import { buildServiceTopology, computeServiceSignals, rankRootCauseServices } from "@/lib/investigation/topology";
+import { formatResolutionDuration } from "@/lib/investigation/rca-view";
+import { getEmbeddingProvider } from "@/lib/gemini/index";
+import { buildHistoricalSummary } from "@/lib/investigation/historical-summary";
+import { findSimilarIncidents, type SimilarIncident } from "@/lib/retrieval/similar-incidents";
 import { SeverityBadge } from "@/components/SeverityBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Timeline } from "@/components/Timeline";
 import { InvestigatePanel } from "@/components/InvestigatePanel";
 import { PreviousInvestigation } from "@/components/PreviousInvestigation";
+import { StickyIncidentHeader } from "@/components/StickyIncidentHeader";
+import { ServiceDependencyStrip } from "@/components/ServiceDependencyStrip";
+import { SimilarIncidentsPreview } from "@/components/SimilarIncidentsPreview";
 import { formatUtcDateTime } from "@/lib/format/date";
 import type { Evidence, Prediction, Recommendation } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+const GROUND_TRUTH_HELP =
+  "Dataset ground truth for this incident (for demo/eval purposes — never included in this incident's own investigation prompt). Historical incidents referenced during retrieval are represented to the model by title only, never by their confirmed root cause.";
 
 export default async function IncidentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,11 +34,33 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
     notFound();
   }
 
-  const [logEvents, metricEvents] = await Promise.all([
+  const [logEvents, metricEvents, serviceDependencies, allIncidents] = await Promise.all([
     repository.listLogEvents(incident.id),
     repository.listMetricEvents(incident.id),
+    repository.listServiceDependencies(),
+    repository.listIncidents(user?.id ?? null),
   ]);
   const timeline = buildTimeline(logEvents, metricEvents);
+
+  const topology = buildServiceTopology(serviceDependencies);
+  const serviceRanking = rankRootCauseServices(
+    topology,
+    computeServiceSignals(logEvents, metricEvents),
+  );
+  const faultingServices = serviceRanking.slice(0, 1).map((entry) => entry.service);
+
+  let similarIncidents: SimilarIncident[] = [];
+  try {
+    similarIncidents = await findSimilarIncidents(
+      buildHistoricalSummary(incident),
+      incident.id,
+      allIncidents.map((other) => ({ incident: other, summary: buildHistoricalSummary(other) })),
+      getEmbeddingProvider(),
+      3,
+    );
+  } catch (similarError) {
+    console.error("Failed to load similar incidents preview:", similarError);
+  }
 
   const latestRun = await repository.getLatestAnalysisRun(incident.id);
   let previousPredictions: Prediction[] = [];
@@ -42,9 +75,18 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
     previousRecommendations = recommendations;
     previousEvidence = evidenceLists.flat();
   }
+  const hasPreviousRun = Boolean(latestRun && latestRun.status === "succeeded" && previousPredictions.length > 0);
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10">
+      <StickyIncidentHeader
+        incidentId={incident.id}
+        title={incident.title}
+        severity={incident.severity}
+        status={incident.status}
+        hasPreviousRun={hasPreviousRun}
+      />
+
       <div>
         <Link href="/incidents" className="text-xs text-sky-400 hover:underline">
           ← Back to incidents
@@ -61,7 +103,7 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
         </div>
       </div>
 
-      <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <section className="grid grid-cols-2 gap-4 sm:grid-cols-5">
         <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
           <div className="text-xs uppercase tracking-wide text-slate-400">Started</div>
           <div className="mt-1 text-sm text-slate-100">{formatUtcDateTime(incident.startedAt)}</div>
@@ -69,6 +111,12 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
         <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
           <div className="text-xs uppercase tracking-wide text-slate-400">Resolved</div>
           <div className="mt-1 text-sm text-slate-100">{formatUtcDateTime(incident.resolvedAt)}</div>
+        </div>
+        <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
+          <div className="text-xs uppercase tracking-wide text-slate-400">Duration</div>
+          <div className="mt-1 text-sm font-semibold text-slate-100">
+            {formatResolutionDuration(incident.startedAt, incident.resolvedAt)}
+          </div>
         </div>
         <div className="col-span-2 rounded-lg border border-slate-800 bg-slate-900/40 p-4">
           <div className="text-xs uppercase tracking-wide text-slate-400">Affected services</div>
@@ -86,35 +134,55 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
         </div>
       </section>
 
-      <section className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/20 px-4 py-3">
-        <p className="text-xs text-slate-500">
-          Dataset ground truth for this incident (for demo/eval purposes — never included in this
-          incident&apos;s own investigation prompt). Historical incidents referenced during
-          retrieval are represented to the model by title only, never by their confirmed root
-          cause.
-        </p>
-        <p className="text-sm text-slate-300">
-          {incident.rootCauseTruth ?? "Not available — real incident, no known ground truth"}
-        </p>
+      <ServiceDependencyStrip
+        edges={topology.edges}
+        affectedServices={incident.affectedServices}
+        faultingServices={faultingServices}
+      />
+
+      <section className="flex flex-wrap items-center gap-2">
+        <span
+          title={GROUND_TRUTH_HELP}
+          aria-label={`${GROUND_TRUTH_HELP} Ground truth (eval only): ${incident.rootCauseTruth ?? "Not available — real incident, no known ground truth"}`}
+          className="inline-flex cursor-help items-center gap-2 rounded-full border border-violet-500/40 bg-violet-500/10 px-3 py-1 text-xs text-violet-200"
+        >
+          <span className="font-semibold uppercase tracking-wide text-violet-300">
+            Ground truth (eval only):
+          </span>
+          <span>
+            {incident.rootCauseTruth ?? "Not available — real incident, no known ground truth"}
+          </span>
+          <span aria-hidden className="text-violet-300">
+            ⓘ
+          </span>
+        </span>
       </section>
 
-      <section>
+      <section id="investigation" className="scroll-mt-16">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-200">Investigation</h2>
           <Link href={`/incidents/${incident.id}/similar`} className="text-xs text-sky-400 hover:underline">
             View similar incidents →
           </Link>
         </div>
+        <div className="mb-4">
+          <SimilarIncidentsPreview similar={similarIncidents} />
+        </div>
         <div className="rounded-lg border border-slate-800 bg-slate-900/20 p-5">
-          {latestRun && latestRun.status === "succeeded" && previousPredictions.length > 0 ? (
+          {hasPreviousRun && latestRun ? (
             <PreviousInvestigation
               analysisRun={latestRun}
               predictions={previousPredictions}
               recommendations={previousRecommendations}
               evidence={previousEvidence}
+              groundTruth={incident.rootCauseTruth}
             />
           ) : null}
-          <InvestigatePanel incidentId={incident.id} />
+          <InvestigatePanel
+            incidentId={incident.id}
+            hasPreviousRun={hasPreviousRun}
+            groundTruth={incident.rootCauseTruth}
+          />
         </div>
       </section>
 
