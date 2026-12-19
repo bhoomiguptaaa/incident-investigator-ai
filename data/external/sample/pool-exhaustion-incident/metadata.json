@@ -1,0 +1,14 @@
+{
+  "incidentId": "EXT-SAMPLE-001",
+  "title": "Payment timeouts after connection pool saturation",
+  "fault": "db_connection_pool_exhaustion",
+  "rootService": "postgres",
+  "expectedEvidence": ["connection_timeout", "db_pool_at_limit"],
+  "validActions": [
+    "inspect active and idle database connections",
+    "review pool size and connection release behavior"
+  ],
+  "startedAt": "2026-02-01T10:00:00.000Z",
+  "severity": "sev2",
+  "status": "resolved"
+}

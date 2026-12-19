@@ -1,0 +1,1956 @@
+{
+  "generatedAt": "2026-12-19T02:05:12.690Z",
+  "model": "mock",
+  "embeddingModel": "mock",
+  "datasetSize": 216,
+  "dataset": "synthetic",
+  "splitCounts": {
+    "dev": 128,
+    "validation": 40,
+    "test": 48
+  },
+  "primary": {
+    "caseCount": 48,
+    "top1Accuracy": 0.6458333333333334,
+    "top3Accuracy": 0.8958333333333334,
+    "top1TieRate": 0,
+    "evidenceRecallAt5": 1,
+    "citedEvidenceRecall": 0.4270833333333333,
+    "unsupportedEvidenceRate": 0,
+    "latencyP50Ms": 1,
+    "latencyP95Ms": 2,
+    "averageRequestsPerInvestigation": 6.9375,
+    "averagePromptTokensPerInvestigation": 0,
+    "averageCompletionTokensPerInvestigation": 0,
+    "averageThinkingTokensPerInvestigation": 0,
+    "averageTotalTokensPerInvestigation": 0,
+    "estimatedCostPerInvestigationUsd": 0,
+    "totalEstimatedCostUsd": 0,
+    "failureRate": 0
+  },
+  "multiSeed": {
+    "seedCount": 3,
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "pooled": {
+      "caseCount": 48,
+      "top1Accuracy": 0.6458333333333334,
+      "top3Accuracy": 0.8958333333333334,
+      "top1TieRate": 0,
+      "evidenceRecallAt5": 1,
+      "citedEvidenceRecall": 0.4270833333333333,
+      "unsupportedEvidenceRate": 0,
+      "latencyP50Ms": 1,
+      "latencyP95Ms": 2,
+      "averageRequestsPerInvestigation": 6.9375,
+      "averagePromptTokensPerInvestigation": 0,
+      "averageCompletionTokensPerInvestigation": 0,
+      "averageThinkingTokensPerInvestigation": 0,
+      "averageTotalTokensPerInvestigation": 0,
+      "estimatedCostPerInvestigationUsd": 0,
+      "totalEstimatedCostUsd": 0,
+      "failureRate": 0
+    },
+    "metrics": {
+      "top1Accuracy": {
+        "mean": 0.6481481481481481,
+        "lower": 0.30080847862860155,
+        "upper": 0.9954878176676947,
+        "halfWidth": 0.3473396695195466,
+        "n": 3
+      },
+      "top3Accuracy": {
+        "mean": 0.898148148148148,
+        "lower": 0.8583055555555554,
+        "upper": 0.9379907407407406,
+        "halfWidth": 0.03984259259259262,
+        "n": 3
+      },
+      "evidenceRecallAt5": {
+        "mean": 1,
+        "lower": 1,
+        "upper": 1,
+        "halfWidth": 0,
+        "n": 3
+      },
+      "citedEvidenceRecall": {
+        "mean": 0.4259259259259259,
+        "lower": 0.18357289659376622,
+        "upper": 0.6682789552580856,
+        "halfWidth": 0.24235302933215966,
+        "n": 3
+      }
+    }
+  },
+  "heuristicBaseline": {
+    "caseCount": 48,
+    "top1Accuracy": 0.2708333333333333,
+    "top3Accuracy": 0.8125,
+    "top1TieRate": 0.3333333333333333,
+    "evidenceRecallAt5": 0.59375,
+    "citedEvidenceRecall": 0.4583333333333333,
+    "unsupportedEvidenceRate": 0,
+    "latencyP50Ms": 0,
+    "latencyP95Ms": 1,
+    "averageRequestsPerInvestigation": 0,
+    "averagePromptTokensPerInvestigation": 0,
+    "averageCompletionTokensPerInvestigation": 0,
+    "averageThinkingTokensPerInvestigation": 0,
+    "averageTotalTokensPerInvestigation": 0,
+    "estimatedCostPerInvestigationUsd": 0,
+    "totalEstimatedCostUsd": 0,
+    "failureRate": 0
+  },
+  "benchmarks": [
+    {
+      "id": "heuristic-baseline",
+      "label": "Heuristic Baseline (per-service error/anomaly count)",
+      "kind": "heuristic",
+      "model": "heuristic-baseline",
+      "embeddingModel": null,
+      "summary": {
+        "caseCount": 48,
+        "top1Accuracy": 0.2708333333333333,
+        "top3Accuracy": 0.8125,
+        "top1TieRate": 0.3333333333333333,
+        "evidenceRecallAt5": 0.59375,
+        "citedEvidenceRecall": 0.4583333333333333,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 0,
+        "latencyP95Ms": 1,
+        "averageRequestsPerInvestigation": 0,
+        "averagePromptTokensPerInvestigation": 0,
+        "averageCompletionTokensPerInvestigation": 0,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 0,
+        "estimatedCostPerInvestigationUsd": 0,
+        "totalEstimatedCostUsd": 0,
+        "failureRate": 0
+      },
+      "rateLimitRetries": 0,
+      "totalRetryWaitMs": 0,
+      "pricingNote": "Local deterministic non-LLM heuristic ($0.00)",
+      "multiSeed": {
+        "seedCount": 3,
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "pooled": {
+          "caseCount": 48,
+          "top1Accuracy": 0.2708333333333333,
+          "top3Accuracy": 0.8125,
+          "top1TieRate": 0.3333333333333333,
+          "evidenceRecallAt5": 0.59375,
+          "citedEvidenceRecall": 0.4583333333333333,
+          "unsupportedEvidenceRate": 0,
+          "latencyP50Ms": 0,
+          "latencyP95Ms": 1,
+          "averageRequestsPerInvestigation": 0,
+          "averagePromptTokensPerInvestigation": 0,
+          "averageCompletionTokensPerInvestigation": 0,
+          "averageThinkingTokensPerInvestigation": 0,
+          "averageTotalTokensPerInvestigation": 0,
+          "estimatedCostPerInvestigationUsd": 0,
+          "totalEstimatedCostUsd": 0,
+          "failureRate": 0
+        },
+        "metrics": {
+          "top1Accuracy": {
+            "mean": 0.25925925925925924,
+            "lower": 0.048432076083130854,
+            "upper": 0.47008644243538766,
+            "halfWidth": 0.2108271831761284,
+            "n": 3
+          },
+          "top3Accuracy": {
+            "mean": 0.7962962962962963,
+            "lower": 0.4489566267767497,
+            "upper": 1,
+            "halfWidth": 0.3473396695195466,
+            "n": 3
+          },
+          "evidenceRecallAt5": {
+            "mean": 0.6018518518518519,
+            "lower": 0.4281820170920786,
+            "upper": 0.7755216866116251,
+            "halfWidth": 0.17366983475977327,
+            "n": 3
+          },
+          "citedEvidenceRecall": {
+            "mean": 0.4645061728395061,
+            "lower": 0.3527968143071838,
+            "upper": 0.5762155313718285,
+            "halfWidth": 0.11170935853232235,
+            "n": 3
+          }
+        }
+      },
+      "caseResults": [
+        {
+          "incidentId": "INC-01-0001",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "bad_config_deploy"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 5,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0003",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "bad_config_deploy"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0004",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "bad_config_deploy"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0007",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "bad_config_deploy"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0027",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0031",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0032",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0044",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "bad_config_deploy",
+            "redis_unavailable"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0054",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "redis_unavailable",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0061",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "worker_backlog"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0062",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "worker_backlog"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0070",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0009",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "worker_backlog"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0012",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "db_slow_query",
+            "bad_config_deploy"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0018",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "db_slow_query",
+            "bad_config_deploy"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0020",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "worker_backlog"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0021",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0025",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0026",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0028",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0031",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0038",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "bad_config_deploy",
+            "dependency_timeout"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0039",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "bad_config_deploy",
+            "redis_unavailable"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0040",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "bad_config_deploy",
+            "redis_unavailable"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0044",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "db_connection_pool_exhaustion",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0046",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "redis_unavailable",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0057",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "worker_backlog"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0061",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "worker_backlog"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0066",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0067",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0009",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "worker_backlog"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0012",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "db_slow_query",
+            "bad_config_deploy"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0013",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "db_slow_query",
+            "bad_config_deploy"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0014",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "db_slow_query",
+            "bad_config_deploy"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0015",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "db_connection_pool_exhaustion",
+            "db_slow_query"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0024",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0029",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0033",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "worker_backlog"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0043",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "redis_unavailable",
+            "bad_config_deploy"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0046",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "redis_unavailable",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0049",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "db_connection_pool_exhaustion",
+            "db_slow_query"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0050",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "db_connection_pool_exhaustion",
+            "db_slow_query"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0051",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "db_connection_pool_exhaustion",
+            "dependency_timeout"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0057",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "worker_backlog"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0058",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "memory_leak",
+            "worker_backlog"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0066",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0067",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0069",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "bad_config_deploy",
+          "predictedTop3": [
+            "bad_config_deploy",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        }
+      ]
+    },
+    {
+      "id": "mock",
+      "label": "Mock LLM Baseline (keyword co-occurrence)",
+      "kind": "mock",
+      "model": "mock",
+      "embeddingModel": "mock",
+      "summary": {
+        "caseCount": 48,
+        "top1Accuracy": 0.6458333333333334,
+        "top3Accuracy": 0.8958333333333334,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 1,
+        "citedEvidenceRecall": 0.4270833333333333,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 1,
+        "latencyP95Ms": 2,
+        "averageRequestsPerInvestigation": 6.9375,
+        "averagePromptTokensPerInvestigation": 0,
+        "averageCompletionTokensPerInvestigation": 0,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 0,
+        "estimatedCostPerInvestigationUsd": 0,
+        "totalEstimatedCostUsd": 0,
+        "failureRate": 0
+      },
+      "rateLimitRetries": 0,
+      "totalRetryWaitMs": 0,
+      "pricingNote": "Local deterministic mock ($0.00)",
+      "multiSeed": {
+        "seedCount": 3,
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "pooled": {
+          "caseCount": 48,
+          "top1Accuracy": 0.6458333333333334,
+          "top3Accuracy": 0.8958333333333334,
+          "top1TieRate": 0,
+          "evidenceRecallAt5": 1,
+          "citedEvidenceRecall": 0.4270833333333333,
+          "unsupportedEvidenceRate": 0,
+          "latencyP50Ms": 1,
+          "latencyP95Ms": 2,
+          "averageRequestsPerInvestigation": 6.9375,
+          "averagePromptTokensPerInvestigation": 0,
+          "averageCompletionTokensPerInvestigation": 0,
+          "averageThinkingTokensPerInvestigation": 0,
+          "averageTotalTokensPerInvestigation": 0,
+          "estimatedCostPerInvestigationUsd": 0,
+          "totalEstimatedCostUsd": 0,
+          "failureRate": 0
+        },
+        "metrics": {
+          "top1Accuracy": {
+            "mean": 0.6481481481481481,
+            "lower": 0.30080847862860155,
+            "upper": 0.9954878176676947,
+            "halfWidth": 0.3473396695195466,
+            "n": 3
+          },
+          "top3Accuracy": {
+            "mean": 0.898148148148148,
+            "lower": 0.8583055555555554,
+            "upper": 0.9379907407407406,
+            "halfWidth": 0.03984259259259262,
+            "n": 3
+          },
+          "evidenceRecallAt5": {
+            "mean": 1,
+            "lower": 1,
+            "upper": 1,
+            "halfWidth": 0,
+            "n": 3
+          },
+          "citedEvidenceRecall": {
+            "mean": 0.4259259259259259,
+            "lower": 0.18357289659376622,
+            "upper": 0.6682789552580856,
+            "halfWidth": 0.24235302933215966,
+            "n": 3
+          }
+        }
+      },
+      "caseResults": [
+        {
+          "incidentId": "INC-01-0001",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "dependency_timeout",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 3,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0003",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "dependency_timeout",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 2,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0004",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "dependency_timeout",
+            "redis_unavailable"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 2,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0007",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "dependency_timeout",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 2,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0027",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "memory_leak",
+          "predictedTop3": [
+            "memory_leak",
+            "db_connection_pool_exhaustion",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0031",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 2,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0032",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "dependency_timeout",
+            "redis_unavailable"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 2,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0044",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "dependency_timeout",
+            "redis_unavailable"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 2,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0054",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "redis_unavailable",
+            "dependency_timeout"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0061",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "worker_backlog",
+          "predictedTop3": [
+            "worker_backlog",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0062",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "worker_backlog",
+          "predictedTop3": [
+            "worker_backlog",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-01-0070",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0009",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "dependency_timeout",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0012",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_slow_query",
+          "predictedTop3": [
+            "db_slow_query",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0018",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_slow_query",
+          "predictedTop3": [
+            "db_slow_query",
+            "cpu_spike",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0020",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "worker_backlog",
+          "predictedTop3": [
+            "worker_backlog",
+            "memory_leak",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 2,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0021",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "memory_leak",
+          "predictedTop3": [
+            "memory_leak",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0025",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "memory_leak",
+          "predictedTop3": [
+            "memory_leak",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0026",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "memory_leak",
+          "predictedTop3": [
+            "memory_leak",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 2,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0028",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "db_connection_pool_exhaustion",
+            "cpu_spike"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0031",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "db_connection_pool_exhaustion",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 2,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0038",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "db_connection_pool_exhaustion",
+            "memory_leak"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0039",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "dependency_timeout",
+            "memory_leak"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0040",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0044",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0046",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "redis_unavailable",
+          "predictedTop3": [
+            "redis_unavailable",
+            "cpu_spike"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0057",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "worker_backlog",
+          "predictedTop3": [
+            "worker_backlog",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0061",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "worker_backlog",
+          "predictedTop3": [
+            "worker_backlog",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0066",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "dependency_timeout",
+          "predictedTop3": [
+            "dependency_timeout",
+            "db_connection_pool_exhaustion",
+            "cpu_spike"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-02-0067",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "bad_config_deploy",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0009",
+          "faultTruth": "db_connection_pool_exhaustion",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "dependency_timeout",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0012",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_slow_query",
+          "predictedTop3": [
+            "db_slow_query",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0013",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_slow_query",
+          "predictedTop3": [
+            "db_slow_query",
+            "db_connection_pool_exhaustion",
+            "redis_unavailable"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0014",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_slow_query",
+          "predictedTop3": [
+            "db_slow_query",
+            "memory_leak",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0015",
+          "faultTruth": "db_slow_query",
+          "predictedTop1": "db_slow_query",
+          "predictedTop3": [
+            "db_slow_query",
+            "cpu_spike",
+            "dependency_timeout"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0024",
+          "faultTruth": "memory_leak",
+          "predictedTop1": "memory_leak",
+          "predictedTop3": [
+            "memory_leak",
+            "db_connection_pool_exhaustion",
+            "db_slow_query"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0029",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "memory_leak",
+          "predictedTop3": [
+            "memory_leak",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 2,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0033",
+          "faultTruth": "dependency_timeout",
+          "predictedTop1": "worker_backlog",
+          "predictedTop3": [
+            "worker_backlog",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0043",
+          "faultTruth": "cpu_spike",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "dependency_timeout",
+            "redis_unavailable"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0046",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "redis_unavailable"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0049",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "redis_unavailable",
+            "db_slow_query"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0050",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "db_slow_query",
+          "predictedTop3": [
+            "db_slow_query",
+            "redis_unavailable"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0051",
+          "faultTruth": "redis_unavailable",
+          "predictedTop1": "db_connection_pool_exhaustion",
+          "predictedTop3": [
+            "db_connection_pool_exhaustion",
+            "redis_unavailable",
+            "dependency_timeout"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0057",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "worker_backlog",
+          "predictedTop3": [
+            "worker_backlog",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0058",
+          "faultTruth": "worker_backlog",
+          "predictedTop1": "worker_backlog",
+          "predictedTop3": [
+            "worker_backlog",
+            "db_connection_pool_exhaustion",
+            "dependency_timeout"
+          ],
+          "top1Correct": true,
+          "top3Correct": true,
+          "latencyMs": 2,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0066",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0067",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "cpu_spike",
+          "predictedTop3": [
+            "cpu_spike",
+            "bad_config_deploy",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": true,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        },
+        {
+          "incidentId": "INC-03-0069",
+          "faultTruth": "bad_config_deploy",
+          "predictedTop1": "worker_backlog",
+          "predictedTop3": [
+            "worker_backlog",
+            "dependency_timeout",
+            "db_connection_pool_exhaustion"
+          ],
+          "top1Correct": false,
+          "top3Correct": false,
+          "latencyMs": 1,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0,
+          "failed": false
+        }
+      ]
+    }
+  ],
+  "ablations": {
+    "a_retrieval_vs_no_retrieval": {
+      "withRetrieval": {
+        "caseCount": 48,
+        "top1Accuracy": 0.6458333333333334,
+        "top3Accuracy": 0.8958333333333334,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 1,
+        "citedEvidenceRecall": 0.4270833333333333,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 1,
+        "latencyP95Ms": 2,
+        "averageRequestsPerInvestigation": 6.9375,
+        "averagePromptTokensPerInvestigation": 0,
+        "averageCompletionTokensPerInvestigation": 0,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 0,
+        "estimatedCostPerInvestigationUsd": 0,
+        "totalEstimatedCostUsd": 0,
+        "failureRate": 0
+      },
+      "withoutRetrieval": {
+        "caseCount": 48,
+        "top1Accuracy": 0.5625,
+        "top3Accuracy": 0.6666666666666666,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 0.59375,
+        "citedEvidenceRecall": 0.16666666666666666,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 0,
+        "latencyP95Ms": 1,
+        "averageRequestsPerInvestigation": 5.166666666666667,
+        "averagePromptTokensPerInvestigation": 0,
+        "averageCompletionTokensPerInvestigation": 0,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 0,
+        "estimatedCostPerInvestigationUsd": 0,
+        "totalEstimatedCostUsd": 0,
+        "failureRate": 0
+      }
+    },
+    "b_history_vs_no_history": {
+      "withHistory": {
+        "caseCount": 48,
+        "top1Accuracy": 0.6458333333333334,
+        "top3Accuracy": 0.8958333333333334,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 1,
+        "citedEvidenceRecall": 0.4270833333333333,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 1,
+        "latencyP95Ms": 2,
+        "averageRequestsPerInvestigation": 6.9375,
+        "averagePromptTokensPerInvestigation": 0,
+        "averageCompletionTokensPerInvestigation": 0,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 0,
+        "estimatedCostPerInvestigationUsd": 0,
+        "totalEstimatedCostUsd": 0,
+        "failureRate": 0
+      },
+      "withoutHistory": {
+        "caseCount": 48,
+        "top1Accuracy": 0.6458333333333334,
+        "top3Accuracy": 0.8958333333333334,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 1,
+        "citedEvidenceRecall": 0.4270833333333333,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 1,
+        "latencyP95Ms": 1,
+        "averageRequestsPerInvestigation": 6.9375,
+        "averagePromptTokensPerInvestigation": 0,
+        "averageCompletionTokensPerInvestigation": 0,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 0,
+        "estimatedCostPerInvestigationUsd": 0,
+        "totalEstimatedCostUsd": 0,
+        "failureRate": 0
+      }
+    },
+    "c_ranking_score_vs_model_score": {
+      "rankingScoreTop1Accuracy": 0.6458333333333334,
+      "modelScoreTop1Accuracy": 0.6458333333333334
+    },
+    "d_vector_only_vs_hybrid_retrieval": {
+      "vectorOnlyTop1RunbookMatchRate": 0.5,
+      "hybridTop1RunbookMatchRate": 0.6875
+    },
+    "e_topology_ranking_on_vs_off": {
+      "withTopology": {
+        "caseCount": 48,
+        "top1Accuracy": 0.6458333333333334,
+        "top3Accuracy": 0.8958333333333334,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 1,
+        "citedEvidenceRecall": 0.4270833333333333,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 1,
+        "latencyP95Ms": 2,
+        "averageRequestsPerInvestigation": 6.9375,
+        "averagePromptTokensPerInvestigation": 0,
+        "averageCompletionTokensPerInvestigation": 0,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 0,
+        "estimatedCostPerInvestigationUsd": 0,
+        "totalEstimatedCostUsd": 0,
+        "failureRate": 0
+      },
+      "withoutTopology": {
+        "caseCount": 48,
+        "top1Accuracy": 0.6458333333333334,
+        "top3Accuracy": 0.8958333333333334,
+        "top1TieRate": 0,
+        "evidenceRecallAt5": 1,
+        "citedEvidenceRecall": 0.4270833333333333,
+        "unsupportedEvidenceRate": 0,
+        "latencyP50Ms": 1,
+        "latencyP95Ms": 2,
+        "averageRequestsPerInvestigation": 6.9375,
+        "averagePromptTokensPerInvestigation": 0,
+        "averageCompletionTokensPerInvestigation": 0,
+        "averageThinkingTokensPerInvestigation": 0,
+        "averageTotalTokensPerInvestigation": 0,
+        "estimatedCostPerInvestigationUsd": 0,
+        "totalEstimatedCostUsd": 0,
+        "failureRate": 0
+      }
+    }
+  },
+  "notes": [
+    "Generated with the default mock LLM/embedding providers (no GEMINI_API_KEY set) alongside the deterministic non-LLM heuristic baseline; this is a baseline for the pipeline's mechanics, not a claim about Gemini's diagnostic quality.",
+    "The mock LLM matches candidate faults by keyword co-occurrence in evidence text, without judging whether a metric's *value* is anomalous. Re-running with a real GEMINI_API_KEY benchmarks live Gemini models and records real token usage and latency.",
+    "Heuristic baseline ranks candidate root causes strictly from per-service raw log error/warning volume and time-series metric anomalies mapped across the static service topology (zero LLM calls, $0.00 cost).",
+    "evidenceRecallAt5 is computed against the full evidence catalog per case (not only the top 5 retrieved documents, since log/metric evidence is attached directly rather than retrieved by similarity).",
+    "Multi-seed aggregation groups held-out test cases by manifest seed (3 seeds) and reports the mean ± 95% confidence interval across seeds using Student's t critical values.",
+    "Ablation E compares topologySupport on vs off in the ranking score blend; the topology prompt block stays in both arms, so this measures ranking weight only."
+  ]
+}

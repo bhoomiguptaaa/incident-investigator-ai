@@ -1,0 +1,42 @@
+{
+  "incidentId": "EXT-SAMPLE-002",
+  "title": "Inventory lookups slow during cache outage",
+  "fault": "redis_unavailable",
+  "rootService": "redis",
+  "expectedEvidence": ["cache_connection_error", "db_load_increase"],
+  "validActions": ["check redis process and network health", "verify fallback-to-database behavior"],
+  "startedAt": "2026-02-03T08:30:00.000Z",
+  "severity": "sev2",
+  "status": "resolved",
+  "logs": [
+    {
+      "timestamp": "2026-02-03T08:30:00Z",
+      "service": "inventory-service",
+      "level": "warn",
+      "message": "redis response time degraded",
+      "count": 2
+    },
+    {
+      "timestamp": "2026-02-03T08:31:00Z",
+      "service": "inventory-service",
+      "level": "error",
+      "message": "redis connection refused",
+      "count": 5
+    },
+    {
+      "timestamp": "2026-02-03T08:32:00Z",
+      "service": "inventory-service",
+      "level": "warn",
+      "message": "cache unavailable falling back to database",
+      "count": 6
+    }
+  ],
+  "metrics": [
+    { "timestamp": "2026-02-03T08:30:00Z", "service": "inventory-service", "metric": "cache_hit_rate", "value": 91 },
+    { "timestamp": "2026-02-03T08:31:00Z", "service": "inventory-service", "metric": "cache_hit_rate", "value": 24 },
+    { "timestamp": "2026-02-03T08:32:00Z", "service": "inventory-service", "metric": "cache_hit_rate", "value": 3 },
+    { "timestamp": "2026-02-03T08:30:00Z", "service": "postgres", "metric": "db_load", "value": 26 },
+    { "timestamp": "2026-02-03T08:31:00Z", "service": "postgres", "metric": "db_load", "value": 62 },
+    { "timestamp": "2026-02-03T08:32:00Z", "service": "postgres", "metric": "db_load", "value": 88 }
+  ]
+}
