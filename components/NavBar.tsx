@@ -44,7 +44,7 @@ export async function NavBar() {
           ) : (
             <Link
               href="/login"
-              className="ml-1 rounded-md border border-slate-600 bg-slate-800 px-3 py-1.5 font-medium text-slate-100 transition-colors hover:border-slate-500 hover:bg-slate-700 sm:ml-2"
+              className="ml-1 rounded-md border border-slate-600 bg-slate-800 px-3 py-1.5 font-medium text-slate-100 transition-colors hover:border-slate-500 hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 sm:ml-2"
             >
               Log in
             </Link>

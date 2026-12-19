@@ -31,11 +31,14 @@ describe("POST /api/auth/login", () => {
     expect(response.status).toBe(401);
   });
 
-  it("returns 429 once the rate limit is exceeded", async () => {
+  it("returns 429 with Retry-After once the rate limit is exceeded", async () => {
     let lastResponse: Response | undefined;
     for (let i = 0; i < 25; i += 1) {
       lastResponse = await postLogin(request("/api/auth/login", { email: "a@example.com", password: "x" }));
     }
     expect(lastResponse?.status).toBe(429);
+    const retryAfter = Number(lastResponse?.headers.get("retry-after"));
+    expect(Number.isFinite(retryAfter)).toBe(true);
+    expect(retryAfter).toBeGreaterThanOrEqual(1);
   });
 });
