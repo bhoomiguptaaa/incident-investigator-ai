@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { getRepository } from "@/lib/db/index";
 import { getAuthProviderForRequest } from "@/lib/auth/request-context";
 import { getEmbeddingProvider } from "@/lib/gemini/index";
-import { consumeRateLimit, getRateLimiter } from "@/lib/security/rate-limit";
+import { consumeRateLimit, getRateLimiter, rateLimitResponseHeaders } from "@/lib/security/rate-limit";
 import { incidentIdSchema } from "@/lib/security/validation";
 import { buildHistoricalSummary } from "@/lib/investigation/historical-summary";
 import { findSimilarIncidents } from "@/lib/retrieval/similar-incidents";
 import { withRequestLog } from "@/lib/observability/request-log";
+
+export const dynamic = "force-dynamic";
 
 const TOP_K = 5;
 
@@ -20,7 +22,10 @@ export const GET = withRequestLog("incidents.similar", async (request: Request, 
   const clientKey = request.headers.get("x-forwarded-for") ?? "unknown";
   const rateLimitResult = await consumeRateLimit(getRateLimiter(), `similar:${clientKey}`);
   if (!rateLimitResult.allowed) {
-    return NextResponse.json({ error: "Rate limit exceeded. Try again shortly." }, { status: 429 });
+    return NextResponse.json(
+      { error: "Rate limit exceeded. Try again shortly." },
+      { status: 429, headers: rateLimitResponseHeaders(rateLimitResult) },
+    );
   }
 
   const { provider } = getAuthProviderForRequest(request);

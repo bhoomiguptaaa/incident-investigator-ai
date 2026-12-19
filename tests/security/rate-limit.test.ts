@@ -4,6 +4,7 @@ import {
   createInMemoryRateLimiter,
   createUpstashRateLimiter,
   getRateLimiter,
+  rateLimitResponseHeaders,
   resetRateLimiterForTests,
   type RateLimiter,
 } from "@/lib/security/rate-limit";
@@ -27,6 +28,25 @@ describe("createInMemoryRateLimiter", () => {
 
     currentMs += 1000;
     expect((await limiter.consume("user-1")).allowed).toBe(true);
+  });
+
+  it("reports Retry-After seconds when denied and resets once the window refills", async () => {
+    let currentMs = 0;
+    const limiter = createInMemoryRateLimiter({ capacity: 1, refillPerSecond: 0.5, now: () => currentMs });
+
+    expect((await limiter.consume("user-1")).allowed).toBe(true);
+    const denied = await limiter.consume("user-1");
+    expect(denied.allowed).toBe(false);
+    expect(denied.retryAfterSeconds).toBe(2);
+    expect(rateLimitResponseHeaders(denied)).toEqual({ "Retry-After": "2" });
+
+    // Still denied until enough time has passed for one token to refill.
+    currentMs += 1000;
+    expect((await limiter.consume("user-1")).allowed).toBe(false);
+    currentMs += 1000;
+    const allowed = await limiter.consume("user-1");
+    expect(allowed.allowed).toBe(true);
+    expect(allowed.retryAfterSeconds).toBe(0);
   });
 
   it("tracks separate buckets per key", async () => {
@@ -123,5 +143,27 @@ describe("getRateLimiter", () => {
 
   it("caches the limiter instance across calls", () => {
     expect(getRateLimiter()).toBe(getRateLimiter());
+  });
+
+  it("honors RATE_LIMIT_MAX_REQUESTS and RATE_LIMIT_WINDOW_MS", async () => {
+    const originalMax = process.env.RATE_LIMIT_MAX_REQUESTS;
+    const originalWindow = process.env.RATE_LIMIT_WINDOW_MS;
+    try {
+      process.env.RATE_LIMIT_MAX_REQUESTS = "2";
+      process.env.RATE_LIMIT_WINDOW_MS = "1000";
+      resetRateLimiterForTests();
+      const limiter = getRateLimiter();
+      expect((await limiter.consume("user-2")).allowed).toBe(true);
+      expect((await limiter.consume("user-2")).allowed).toBe(true);
+      const denied = await limiter.consume("user-2");
+      expect(denied.allowed).toBe(false);
+      expect(denied.retryAfterSeconds).toBeGreaterThanOrEqual(1);
+    } finally {
+      if (originalMax !== undefined) process.env.RATE_LIMIT_MAX_REQUESTS = originalMax;
+      else delete process.env.RATE_LIMIT_MAX_REQUESTS;
+      if (originalWindow !== undefined) process.env.RATE_LIMIT_WINDOW_MS = originalWindow;
+      else delete process.env.RATE_LIMIT_WINDOW_MS;
+      resetRateLimiterForTests();
+    }
   });
 });

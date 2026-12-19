@@ -91,12 +91,13 @@ describe("POST /api/incidents/:id/investigate", () => {
     expect(savedPredictions.length).toBe(body.predictions.length);
   });
 
-  it("returns 429 once the rate limit is exceeded", async () => {
+  it("returns 429 with Retry-After once the rate limit is exceeded", async () => {
     let lastResponse: Response | undefined;
     for (let i = 0; i < 25; i += 1) {
       lastResponse = await investigate(postRequest(), { params: Promise.resolve({ id: incident.id }) });
     }
     expect(lastResponse?.status).toBe(429);
+    expect(Number(lastResponse?.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
   });
 
   describe("upstream Gemini quota errors", () => {

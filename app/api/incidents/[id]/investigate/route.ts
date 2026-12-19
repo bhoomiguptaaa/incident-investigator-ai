@@ -3,9 +3,10 @@ import { getRepository } from "@/lib/db/index";
 import { getAuthProviderForRequest } from "@/lib/auth/request-context";
 import { getEmbeddingProvider, getLLMProvider } from "@/lib/gemini/index";
 import { FAULT_SLUGS } from "@/simulator/fault-injection/index";
-import { consumeRateLimit, getRateLimiter } from "@/lib/security/rate-limit";
+import { consumeRateLimit, getRateLimiter, rateLimitResponseHeaders } from "@/lib/security/rate-limit";
 import { incidentIdSchema } from "@/lib/security/validation";
 import { runInvestigation } from "@/lib/investigation/pipeline";
+import { isUpstreamQuotaError } from "@/lib/investigation/quota";
 import { persistInvestigationResult } from "@/lib/investigation/persist-result";
 import { buildHistoricalSummary } from "@/lib/investigation/historical-summary";
 import {
@@ -15,9 +16,11 @@ import {
 } from "@/lib/observability/investigation-metrics";
 import { withRequestLog } from "@/lib/observability/request-log";
 
-export function isUpstreamQuotaError(message: string): boolean {
-  return /\b429\b/.test(message);
-}
+// Route reads the live database on every request; never statically prerender it
+// at build time (Supabase may be unreachable during `next build`).
+export const dynamic = "force-dynamic";
+// Allow the LLM investigation to finish on Vercel serverless functions.
+export const maxDuration = 60;
 
 export const POST = withRequestLog("incidents.investigate", async (request: Request, context: { params: Promise<{ id: string }> }) => {
   const startedAt = Date.now();
@@ -30,7 +33,10 @@ export const POST = withRequestLog("incidents.investigate", async (request: Requ
   const clientKey = request.headers.get("x-forwarded-for") ?? "unknown";
   const rateLimitResult = await consumeRateLimit(getRateLimiter(), `investigate:${clientKey}`);
   if (!rateLimitResult.allowed) {
-    return NextResponse.json({ error: "Rate limit exceeded. Try again shortly." }, { status: 429 });
+    return NextResponse.json(
+      { error: "Rate limit exceeded. Try again shortly." },
+      { status: 429, headers: rateLimitResponseHeaders(rateLimitResult) },
+    );
   }
 
   const { provider } = getAuthProviderForRequest(request);

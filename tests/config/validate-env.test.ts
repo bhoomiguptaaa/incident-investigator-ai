@@ -45,6 +45,16 @@ describe("validateAuthDbConfig", () => {
     ).toThrow(/mock auth provider/i);
   });
 
+  it("does not throw during the Next.js production build phase", () => {
+    expect(() =>
+      validateAuthDbConfig({
+        NEXT_PHASE: "phase-production-build",
+        SUPABASE_URL: "https://project.supabase.co",
+        SUPABASE_SERVICE_ROLE_KEY: "service-role-key",
+      }),
+    ).not.toThrow();
+  });
+
   it("throws when only SUPABASE_URL is set for the database but not the service role key, with auth also unconfigured", () => {
     // Partial DB config falls back to the in-memory repository (see
     // lib/db/index.ts's `url && key` check) -- not the unsafe combination --

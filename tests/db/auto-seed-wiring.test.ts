@@ -34,6 +34,29 @@ describe("getRepository auto-seed (simulating a real app process)", () => {
     expect(logs.length).toBeGreaterThan(0);
   });
 
+  it("auto-seeds only the 5-incident demo dataset (with pre-run investigations) when DEMO_MODE=true", async () => {
+    const originalDemo = process.env.DEMO_MODE;
+    try {
+      resetRepositoryForTests();
+      delete process.env.SUPABASE_URL;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      delete process.env.VITEST;
+      process.env.DEMO_MODE = "true";
+
+      const repository = getRepository();
+      const incidents = await repository.listIncidents(null);
+      expect(incidents).toHaveLength(5);
+      const run = await repository.getLatestAnalysisRun(incidents[0]!.id);
+      expect(run?.status).toBe("succeeded");
+      expect(await repository.listInvestigationMetrics()).toHaveLength(5);
+    } finally {
+      if (originalDemo !== undefined) process.env.DEMO_MODE = originalDemo;
+      else delete process.env.DEMO_MODE;
+      if (originalVitestFlag !== undefined) process.env.VITEST = originalVitestFlag;
+      resetRepositoryForTests();
+    }
+  });
+
   it("does not auto-seed while VITEST is set (the normal test path stays isolated)", async () => {
     resetRepositoryForTests();
     delete process.env.SUPABASE_URL;
