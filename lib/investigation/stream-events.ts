@@ -15,6 +15,8 @@ export interface InvestigationApiResponse {
   recommendations: Recommendation[];
   evidenceCatalog: EvidenceCatalogItem[];
   finalRootCause: string;
+  /** Demo-mode only: e.g. "Gemini 503 — fell back to mock". */
+  fallbackReason?: string;
 }
 
 export interface StreamHypothesis {
@@ -65,5 +67,5 @@ export type InvestigationStreamEvent =
       type: "error";
       incidentId: string;
       error: string;
-      code: "rate_limit" | "upstream" | "unknown";
+      code: "rate_limit" | "upstream" | "timeout" | "storage" | "unknown";
     };

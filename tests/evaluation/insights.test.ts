@@ -3,8 +3,10 @@ import path from "node:path";
 import { readEvaluationReport } from "@/lib/evaluation/report";
 import {
   describeReportProvider,
+  formatReportProviderSummary,
   getAblationCaptions,
   getDatasetScopeNote,
+  getEvaluationNotes,
   getEvaluationTakeaway,
   getFailureRateContext,
   getLatencyContext,
@@ -29,6 +31,23 @@ describe("evaluation insights (from the committed report)", () => {
     expect(info.note).toContain("gemini-3.1-flash-lite");
     expect(info.note).toContain("not a general Gemini quality claim");
     expect(info.note).toContain("evaluation-report-mock-216.json");
+  });
+
+  it("formats the About provider summary with a single label prefix", () => {
+    const info = describeReportProvider(requireReport());
+    const summary = formatReportProviderSummary(info);
+    expect(summary.startsWith("Real Gemini API run: ")).toBe(true);
+    expect(summary.match(/Real Gemini API run:/g)).toHaveLength(1);
+    expect(summary).not.toContain("Real Gemini API run: Real Gemini API run");
+    expect(summary).toContain("gemini-3.1-flash-lite");
+  });
+
+  it("removes unverified model names from displayed evaluation notes", () => {
+    const notes = getEvaluationNotes(requireReport());
+    const joined = notes.join(" ");
+    expect(joined).not.toContain("Gemini 4 Pro");
+    // gemini-3.6-flash is a real ID referenced in the repo code/config.
+    expect(joined).toContain("gemini-3.6-flash");
   });
 
   it("classifies a mock-provider report honestly", () => {

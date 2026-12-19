@@ -228,6 +228,48 @@ describe("createGeminiLLMProvider", () => {
     expect(retryEvents).toHaveLength(2);
   });
 
+  it("aborts hanging requests after timeoutMs and enforces the overall deadline across retries", async () => {
+    const fetchImpl = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_, reject) => {
+          const signal = init?.signal;
+          if (!signal) {
+            reject(new Error("missing abort signal"));
+            return;
+          }
+          if (signal.aborted) {
+            reject(signal.reason ?? new Error("aborted"));
+            return;
+          }
+          signal.addEventListener("abort", () => reject(signal.reason ?? new Error("aborted")), {
+            once: true,
+          });
+        }),
+    );
+    const provider = createGeminiLLMProvider({
+      apiKey: "test-key",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      retry: {
+        maxRetries: 5,
+        timeoutMs: 10,
+        overallDeadlineMs: 25,
+        initialDelayMs: 5,
+        maxDelayMs: 5,
+        jitterRatio: 0,
+        sleepImpl: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      },
+    });
+
+    const startedAt = Date.now();
+    await expect(
+      provider.generateCandidates({ incidentSummary: "x", evidenceCatalog: [], maxCandidates: 1 }),
+    ).rejects.toThrow(/timed out after 25ms/i);
+    expect(Date.now() - startedAt).toBeLessThan(500);
+    expect(fetchImpl).toHaveBeenCalled();
+    const [, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    expect(init.signal).toBeTruthy();
+  });
+
   it("fails fast without retrying when free-tier quota limit is permanently 0", async () => {
     const sleepImpl = vi.fn().mockResolvedValue(undefined);
     const fetchImpl = vi.fn().mockResolvedValue(

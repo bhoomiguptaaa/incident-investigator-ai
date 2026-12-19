@@ -113,6 +113,27 @@ describe("POST /api/incidents/:id/investigate/stream", () => {
     expect(metrics[0]?.incidentId).toBe(incident.id);
   });
 
+  it("emits a sanitized storage error event when persistence throws", async () => {
+    const repo = getRepository();
+    const spy = vi
+      .spyOn(repo, "saveEvidence")
+      .mockRejectedValueOnce(new Error("Supabase insert evidence failed: secret-db-host"));
+
+    const response = await investigateStream(postRequest(), { params: Promise.resolve({ id: incident.id }) });
+    expect(response.status).toBe(200);
+    const events = parseEvents(await response.text());
+    const last = events[events.length - 1]!;
+    expect(last.type).toBe("error");
+    if (last.type === "error") {
+      expect(last.code).toBe("storage");
+      expect(last.error).toMatch(/could not be saved/i);
+      expect(last.error).not.toContain("secret-db-host");
+    }
+    const metrics = await repo.listInvestigationMetrics();
+    expect(metrics.some((metric) => metric.status === "failed")).toBe(true);
+    spy.mockRestore();
+  });
+
   it("returns 429 with Retry-After once the rate limit is exceeded", async () => {
     let lastResponse: Response | undefined;
     for (let i = 0; i < 25; i += 1) {

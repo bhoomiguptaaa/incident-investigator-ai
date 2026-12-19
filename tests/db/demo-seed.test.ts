@@ -24,6 +24,10 @@ describe("seedDemoDataset", () => {
     expect(summary.logEvents).toBeGreaterThan(0);
     expect(summary.metricEvents).toBeGreaterThan(0);
     expect(summary.documents).toBeGreaterThan(0);
+    expect(summary.analysisRuns).toBe(5);
+    expect(summary.predictions).toBeGreaterThanOrEqual(5);
+    expect(summary.evidence).toBeGreaterThan(0);
+    expect(summary.recommendations).toBeGreaterThan(0);
     expect(summary.metrics).toBe(5);
 
     const incidents = await repository.listIncidents(null);
@@ -120,5 +124,13 @@ describe("seedDemoDataset", () => {
     const secondInvestigationMetrics = await repository.listInvestigationMetrics();
     expect(secondInvestigationMetrics).toHaveLength(5);
     expect(secondInvestigationMetrics.length).toBe(firstInvestigationMetrics.length);
+  });
+
+  it("fails loudly when an investigation_metrics insert fails instead of swallowing the error", async () => {
+    const repository = createMemoryRepository();
+    repository.saveInvestigationMetric = async () => {
+      throw new Error("Supabase insert investigation metric failed [42P01]: missing table");
+    };
+    await expect(seedDemoDataset(repository)).rejects.toThrow(/insert investigation metric failed/);
   });
 });

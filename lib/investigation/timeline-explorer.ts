@@ -1,5 +1,5 @@
 import type { TimelineEntry } from "@/lib/investigation/timeline";
-import { detectAnomalies } from "@/lib/investigation/anomaly-detector";
+import { detectAnomalies, MIN_ANOMALY_SERIES_POINTS } from "@/lib/investigation/anomaly-detector";
 import type { EvidenceSourceType, LogLevel, MetricEvent } from "@/lib/types";
 
 export type TimelineLevelBucket = "INFO" | "WARN" | "ERROR" | "METRIC";
@@ -55,21 +55,63 @@ export function timelineLevelBucket(entry: TimelineEntry): TimelineLevelBucket {
   return "INFO";
 }
 
+function metricEntryToEvent(entry: Extract<TimelineEntry, { kind: "metric" }>): MetricEvent {
+  return {
+    id: entry.id,
+    incidentId: "",
+    timestamp: entry.timestamp,
+    service: entry.service,
+    metric: entry.metric,
+    value: entry.value,
+  };
+}
+
+/**
+ * Metric event ids that are anomalous, or belong to a short series that the
+ * anomaly detector cannot judge yet (kept as flagged rather than hidden).
+ */
+function informativeMetricIds(metricEntries: Array<Extract<TimelineEntry, { kind: "metric" }>>): Set<string> {
+  const detection = detectAnomalies(metricEntries.map(metricEntryToEvent));
+  const ids = new Set<string>();
+  for (const series of detection.series) {
+    if (series.pointAnalyses.length < MIN_ANOMALY_SERIES_POINTS) {
+      for (const point of series.pointAnalyses) ids.add(point.event.id);
+      continue;
+    }
+    for (const point of series.pointAnalyses) {
+      if (point.isAnomalous) ids.add(point.event.id);
+    }
+  }
+  return ids;
+}
+
 /**
  * Filters timeline entries by service, level bucket, and the default-on
- * anomalies-only switch (which hides INFO rows so warnings, errors, and
- * metrics appear first).
+ * anomalies-only switch (which hides INFO rows and routine, non-anomalous
+ * METRIC samples so warnings, errors, and anomalous metrics stand out).
  */
 export function filterTimelineEntries(
   entries: TimelineEntry[],
   filters: TimelineFilters,
 ): TimelineEntry[] {
   const allowedLevels = new Set(filters.levels);
+  const informativeMetrics = filters.anomaliesOnly
+    ? informativeMetricIds(
+        entries.filter(
+          (entry): entry is Extract<TimelineEntry, { kind: "metric" }> => entry.kind === "metric",
+        ),
+      )
+    : null;
   return entries.filter((entry) => {
     if (filters.service !== "all" && entry.service !== filters.service) return false;
     const bucket = timelineLevelBucket(entry);
     if (!allowedLevels.has(bucket)) return false;
-    if (filters.anomaliesOnly && bucket === "INFO") return false;
+    if (filters.anomaliesOnly) {
+      if (bucket === "INFO") return false;
+      if (bucket === "METRIC" && entry.kind === "metric" && !informativeMetrics?.has(entry.id)) {
+        return false;
+      }
+    }
     return true;
   });
 }
@@ -196,12 +238,15 @@ export interface TimelineMetricSeries {
 const SERIES_COLORS = ["#38bdf8", "#a78bfa", "#34d399", "#f59e0b"];
 
 /**
- * Picks the metric series to plot: prefers active_connections and
- * query_duration_ms when present, otherwise the strongest anomalous series.
+ * Picks the metric series to plot. When preferred services are supplied
+ * (the incident's faulting/affected services), prefers their series first;
+ * otherwise falls back to the strongest anomalous series, then the classic
+ * active_connections / query_duration_ms defaults when present.
  */
 export function selectTimelineMetricSeries(
   entries: TimelineEntry[],
   limit = 2,
+  preferredServices: readonly string[] = [],
 ): TimelineMetricSeries[] {
   const metricEntries = entries.filter(
     (entry): entry is Extract<TimelineEntry, { kind: "metric" }> => entry.kind === "metric",
@@ -215,14 +260,7 @@ export function selectTimelineMetricSeries(
   for (const entry of metricEntries) {
     const key = `${entry.service}\u0000${entry.metric}`;
     const existing = bySeries.get(key);
-    const event: MetricEvent = {
-      id: entry.id,
-      incidentId: "",
-      timestamp: entry.timestamp,
-      service: entry.service,
-      metric: entry.metric,
-      value: entry.value,
-    };
+    const event = metricEntryToEvent(entry);
     if (existing) existing.events.push(event);
     else bySeries.set(key, { service: entry.service, metric: entry.metric, events: [event] });
   }
@@ -232,49 +270,55 @@ export function selectTimelineMetricSeries(
     (a, b) => a.metric.localeCompare(b.metric) || a.service.localeCompare(b.service),
   );
 
-  for (const preferred of ["active_connections", "query_duration_ms"]) {
-    if (chosen.length >= limit) break;
-    const match = allSeries.find(
-      (series) =>
-        series.metric === preferred &&
-        !chosen.some((item) => item.service === series.service && item.metric === series.metric),
-    );
-    if (match) chosen.push({ service: match.service, metric: match.metric });
-  }
-
-  if (chosen.length < limit) {
-    const detection = detectAnomalies(metricEntries.map((entry) => ({
-      id: entry.id,
-      incidentId: "",
-      timestamp: entry.timestamp,
-      service: entry.service,
-      metric: entry.metric,
-      value: entry.value,
-    })));
-    const anomalous = detection.series
-      .filter((series) => series.isAnomalous)
-      .sort(
-        (a, b) =>
-          b.maxZScore - a.maxZScore ||
-          a.service.localeCompare(b.service) ||
-          a.metric.localeCompare(b.metric),
-      );
-    for (const series of anomalous) {
-      if (chosen.length >= limit) break;
-      if (chosen.some((item) => item.service === series.service && item.metric === series.metric)) {
-        continue;
-      }
-      chosen.push({ service: series.service, metric: series.metric });
-    }
-  }
-
-  for (const series of allSeries) {
-    if (chosen.length >= limit) break;
-    if (chosen.some((item) => item.service === series.service && item.metric === series.metric)) {
-      continue;
-    }
+  const detection = detectAnomalies(metricEntries.map(metricEntryToEvent));
+  const anomalyByKey = new Map(
+    detection.series.map((series) => [
+      `${series.service}::${series.metric}`,
+      { maxZScore: series.maxZScore, isAnomalous: series.isAnomalous },
+    ]),
+  );
+  const anomalyScore = (series: { service: string; metric: string }): number =>
+    anomalyByKey.get(`${series.service}::${series.metric}`)?.maxZScore ?? 0;
+  const add = (series: { service: string; metric: string }): void => {
+    if (chosen.length >= limit) return;
+    if (chosen.some((item) => item.service === series.service && item.metric === series.metric)) return;
     chosen.push({ service: series.service, metric: series.metric });
+  };
+
+  const anomalous = detection.series
+    .filter((series) => series.isAnomalous)
+    .sort(
+      (a, b) =>
+        b.maxZScore - a.maxZScore ||
+        a.service.localeCompare(b.service) ||
+        a.metric.localeCompare(b.metric),
+    );
+
+  if (preferredServices.length > 0) {
+    // One strongest series per preferred service first, so a faulting service
+    // like redis is not crowded out by another preferred service's metrics.
+    for (const service of preferredServices) {
+      if (chosen.length >= limit) break;
+      const candidates = allSeries
+        .filter((series) => series.service === service)
+        .sort(
+          (a, b) =>
+            anomalyScore(b) - anomalyScore(a) ||
+            a.metric.localeCompare(b.metric),
+        );
+      if (candidates[0]) add(candidates[0]);
+    }
+    for (const series of anomalous) add(series);
+  } else {
+    for (const preferred of ["active_connections", "query_duration_ms"]) {
+      if (chosen.length >= limit) break;
+      const match = allSeries.find((series) => series.metric === preferred);
+      if (match) add(match);
+    }
+    for (const series of anomalous) add(series);
   }
+
+  for (const series of allSeries) add(series);
 
   return chosen.map((series, index) => ({
     key: `${series.service}::${series.metric}`,
@@ -282,6 +326,17 @@ export function selectTimelineMetricSeries(
     metric: series.metric,
     color: SERIES_COLORS[index % SERIES_COLORS.length] ?? "#38bdf8",
   }));
+}
+
+/** Concise display unit for a metric name, used for chart axis labels. */
+export function timelineMetricUnit(metric: string): string {
+  const lower = metric.toLowerCase();
+  if (lower.endsWith("_ms") || lower.includes("latency") || lower.includes("duration")) return "ms";
+  if (lower.includes("connection")) return "conns";
+  if (lower.includes("percent") || lower.includes("rate")) return "%";
+  if (lower.endsWith("_mb") || lower.includes("memory")) return "MB";
+  if (lower.includes("load")) return "load";
+  return "";
 }
 
 export interface TimelineChartPoint {

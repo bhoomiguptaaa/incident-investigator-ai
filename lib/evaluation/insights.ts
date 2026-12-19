@@ -85,7 +85,7 @@ export function describeReportProvider(report: EvaluationReport): ReportProvider
       kind: "gemini",
       label: "Real Gemini API run",
       note:
-        `Real Gemini API run: primary ablation model ${report.model}${others}, embeddings ${report.embeddingModel}. ` +
+        `Primary ablation model ${report.model}${others}, embeddings ${report.embeddingModel}. ` +
         `Measured on ${report.datasetSize} synthetic incidents, not a general Gemini quality claim. ` +
         "Separate mock-provider results live in data/evaluation-report-mock-216.json.",
     };
@@ -95,6 +95,25 @@ export function describeReportProvider(report: EvaluationReport): ReportProvider
     label: `Provider: ${report.model}`,
     note: `Report model "${report.model}" with embeddings "${report.embeddingModel}".`,
   };
+}
+
+/** Single-prefix provider summary for About and similar pages (no duplicate label). */
+export function formatReportProviderSummary(info: ReportProviderInfo): string {
+  const prefix = `${info.label}:`;
+  const note = info.note.trim();
+  return note.startsWith(prefix) ? note : `${info.label}: ${note}`;
+}
+
+/**
+ * Report notes with unverified model names removed. `gemini-3.6-flash` is a
+ * real ID used by this repo; "Gemini 4 Pro" was an unverified display name.
+ */
+export function getEvaluationNotes(report: EvaluationReport): string[] {
+  return report.notes.map((note) =>
+    note
+      .replace(/Pro preview \/ Gemini 4 Pro tiers/g, "Other Pro-tier preview models")
+      .replace(/Gemini 4 Pro/g, "an unverified Pro-tier model"),
+  );
 }
 
 export interface ModelHeadline {

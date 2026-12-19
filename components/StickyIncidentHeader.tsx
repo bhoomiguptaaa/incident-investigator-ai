@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { IncidentStatus, Severity } from "@/lib/types";
 import { SeverityBadge } from "@/components/SeverityBadge";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -19,12 +20,30 @@ export function StickyIncidentHeader({
   status,
   hasPreviousRun,
 }: StickyIncidentHeaderProps) {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const hero = document.getElementById("incident-hero");
+    if (!hero || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setVisible(!entry.isIntersecting);
+      },
+      { rootMargin: "-1px 0px 0px 0px", threshold: 0 },
+    );
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
+
   function handleInvestigate(): void {
     const section = document.getElementById("investigation");
     section?.scrollIntoView({ behavior: "smooth", block: "start" });
     const button = document.getElementById("investigate-button");
     if (button instanceof HTMLElement) button.click();
   }
+
+  if (!visible) return null;
 
   return (
     <div className="sticky top-0 z-30 -mx-6 flex items-center gap-3 border-b border-slate-800 bg-slate-950/95 px-6 py-2 backdrop-blur">

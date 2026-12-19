@@ -19,6 +19,7 @@ interface InvestigateResponse {
   recommendations: Recommendation[];
   evidenceCatalog: EvidenceCatalogItem[];
   finalRootCause: string;
+  fallbackReason?: string;
 }
 
 interface StageEntry {
@@ -110,6 +111,7 @@ export function InvestigatePanel({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<InvestigateResponse | null>(null);
   const [stages, setStages] = useState<StageEntry[]>([]);
+  const [failedStep, setFailedStep] = useState<number | null>(null);
   const [partialHypotheses, setPartialHypotheses] = useState<PartialHypotheses | null>(null);
 
   function showHttpError(httpStatus: number): void {
@@ -125,6 +127,7 @@ export function InvestigatePanel({
       );
     }
     setStatus("error");
+    setFailedStep(activeProgressStep(stages));
   }
 
   async function runJsonFallback(): Promise<boolean> {
@@ -146,8 +149,10 @@ export function InvestigatePanel({
     setError(null);
     setResult(null);
     setStages([]);
+    setFailedStep(null);
     setPartialHypotheses(null);
 
+    const latestStages: StageEntry[] = [];
     try {
       const response = await fetch(`/api/incidents/${incidentId}/investigate/stream`, { method: "POST" });
       if (!response.ok) {
@@ -176,12 +181,14 @@ export function InvestigatePanel({
         if (event.type === "error") {
           sawError = true;
           setError(event.error);
+          setFailedStep(activeProgressStep(latestStages));
           setStatus("error");
           return;
         }
         const stage = stageEntryFromEvent(event);
         if (stage) {
-          setStages((previous) => [...previous, stage]);
+          latestStages.push(stage);
+          setStages([...latestStages]);
         }
         if (event.type === "hypotheses") {
           setPartialHypotheses({ hypotheses: event.hypotheses, citations: event.citations });
@@ -215,6 +222,7 @@ export function InvestigatePanel({
         await runJsonFallback();
       } catch {
         setError("Network error while contacting the investigation pipeline. Check your connection and try again.");
+        setFailedStep(activeProgressStep(latestStages));
         setStatus("error");
       }
     }
@@ -222,6 +230,7 @@ export function InvestigatePanel({
 
   const revealInvestigate = status === "done" || hasPreviousRun;
   const stepIndex = status === "done" ? PROGRESS_STEPS.length : activeProgressStep(stages);
+  const activeFailedStep = status === "error" ? failedStep : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -239,6 +248,11 @@ export function InvestigatePanel({
         {result ? (
           <span className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
             <ProviderBadge model={result.analysisRun.model} />
+            {result.fallbackReason ? (
+              <span className="rounded-full border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-200">
+                {result.fallbackReason}
+              </span>
+            ) : null}
             <span>
               {result.analysisRun.model} · promptVersion {result.analysisRun.promptVersion} · {result.analysisRun.latencyMs}ms
             </span>
@@ -252,7 +266,7 @@ export function InvestigatePanel({
         </div>
       ) : null}
 
-      {status === "loading" || stages.length > 0 ? (
+      {status === "loading" || status === "error" || stages.length > 0 ? (
         <div className="rounded-lg border border-slate-800 bg-slate-900/30 px-4 py-4 text-sm">
           <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">Investigation progress</div>
           {status === "loading" || stages.length > 0 ? (
@@ -262,41 +276,56 @@ export function InvestigatePanel({
                   <Spinner />
                 </span>
               ) : null}
-              {PROGRESS_STEPS.map((step, index) => (
-                <span key={step} className="flex items-center gap-1.5">
-                  {index > 0 ? (
-                    <span aria-hidden className="text-slate-600">
-                      →
+              {PROGRESS_STEPS.map((step, index) => {
+                const failed = activeFailedStep === index;
+                return (
+                  <span key={step} className="flex items-center gap-1.5">
+                    {index > 0 ? (
+                      <span aria-hidden className={failed ? "text-red-400" : "text-slate-600"}>
+                        →
+                      </span>
+                    ) : null}
+                    <span
+                      data-failed={failed ? "true" : undefined}
+                      className={
+                        failed
+                          ? "flex items-center gap-1 font-semibold text-red-300"
+                          : index < stepIndex
+                            ? "text-emerald-300"
+                            : index === stepIndex
+                              ? "font-semibold text-sky-300"
+                              : "text-slate-500"
+                      }
+                    >
+                      {failed ? <span aria-hidden>✕</span> : null}
+                      {step}
                     </span>
-                  ) : null}
-                  <span
-                    className={
-                      index < stepIndex
-                        ? "text-emerald-300"
-                        : index === stepIndex
-                          ? "font-semibold text-sky-300"
-                          : "text-slate-500"
-                    }
-                  >
-                    {step}
                   </span>
-                </span>
-              ))}
+                );
+              })}
             </div>
           ) : null}
           {stages.length === 0 && status === "loading" ? (
             <p className="mt-2 text-slate-400">Starting investigation...</p>
+          ) : stages.length === 0 && status === "error" ? (
+            <p className="mt-2 text-red-300">Failed before the first stage completed.</p>
           ) : (
             <ol className="mt-2 flex flex-col gap-2">
-              {stages.map((stage, index) => (
-                <li key={`${stage.type}-${index}`} className="flex items-start gap-2">
-                  <span className="mt-0.5 text-emerald-400">✓</span>
-                  <div>
-                    <div className="font-medium text-slate-200">{stage.label}</div>
-                    <div className="text-xs text-slate-500">{stage.detail}</div>
-                  </div>
-                </li>
-              ))}
+              {stages.map((stage, index) => {
+                const isLast = index === stages.length - 1;
+                const failed = activeFailedStep !== null && isLast && activeFailedStep === index;
+                return (
+                  <li key={`${stage.type}-${index}`} className="flex items-start gap-2">
+                    <span className={`mt-0.5 ${failed ? "text-red-400" : "text-emerald-400"}`}>
+                      {failed ? "✕" : "✓"}
+                    </span>
+                    <div>
+                      <div className={`font-medium ${failed ? "text-red-200" : "text-slate-200"}`}>{stage.label}</div>
+                      <div className="text-xs text-slate-500">{stage.detail}</div>
+                    </div>
+                  </li>
+                );
+              })}
             </ol>
           )}
           {status === "loading" && stages.length > 0 ? (

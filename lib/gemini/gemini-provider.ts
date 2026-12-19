@@ -24,6 +24,8 @@ export interface GeminiRetryOptions {
   maxServerRetryDelayMs?: number;
   jitterRatio?: number;
   timeoutMs?: number;
+  /** Overall budget across all attempts and backoff waits for one API call. */
+  overallDeadlineMs?: number;
   sleepImpl?: (ms: number) => Promise<void>;
   onRetry?: (info: { attempt: number; status?: number; delayMs: number; reason: string }) => void;
 }
@@ -31,10 +33,13 @@ export interface GeminiRetryOptions {
 const DEFAULT_RETRY_OPTIONS: Required<Omit<GeminiRetryOptions, "onRetry">> = {
   maxRetries: 2,
   initialDelayMs: 250,
-  maxDelayMs: 30_000,
-  maxServerRetryDelayMs: 120_000,
+  maxDelayMs: 8_000,
+  maxServerRetryDelayMs: 10_000,
   jitterRatio: 0.2,
-  timeoutMs: 90_000,
+  // Stay well inside Vercel's 60s function limit: one hanging attempt aborts
+  // after 12s and all retries/backoff for one call share a 38s budget.
+  timeoutMs: 12_000,
+  overallDeadlineMs: 38_000,
   sleepImpl: (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
 
@@ -90,6 +95,11 @@ function isPermanentZeroQuota(errorText: string): boolean {
   return /\blimit:\s*0\b/i.test(errorText);
 }
 
+function isAbortOrTimeoutError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return error.name === "AbortError" || error.name === "TimeoutError" || /abort|timed? ?out/i.test(error.message);
+}
+
 function parseJsonPayload(rawText: string): unknown {
   const trimmed = rawText.trim();
   const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
@@ -120,22 +130,42 @@ async function fetchWithRetry(
   retryOptions: GeminiRetryOptions = {},
 ): Promise<Response> {
   const opts = { ...DEFAULT_RETRY_OPTIONS, ...retryOptions };
+  const deadlineAt = Date.now() + opts.overallDeadlineMs;
+  const timeoutError = () =>
+    new Error(`Gemini ${operation} timed out after ${opts.overallDeadlineMs}ms (overall deadline)`);
 
   for (let attempt = 0; attempt <= opts.maxRetries; attempt += 1) {
+    const remainingMs = deadlineAt - Date.now();
+    if (remainingMs <= 0) {
+      console.error(`Gemini ${operation} exceeded overall deadline of ${opts.overallDeadlineMs}ms`);
+      throw timeoutError();
+    }
+    const attemptTimeoutMs = Math.max(1, Math.min(opts.timeoutMs, remainingMs));
     const signal =
       init.signal ??
-      (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" && opts.timeoutMs > 0
-        ? AbortSignal.timeout(opts.timeoutMs)
+      (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" && attemptTimeoutMs > 0
+        ? AbortSignal.timeout(attemptTimeoutMs)
         : undefined);
 
     let response: Response;
     try {
       response = await fetchImpl(url, signal ? { ...init, signal } : init);
     } catch (error) {
-      if (attempt >= opts.maxRetries) throw error;
+      const isLastAttempt = attempt >= opts.maxRetries || Date.now() >= deadlineAt;
+      if (isLastAttempt) {
+        if (Date.now() >= deadlineAt || isAbortOrTimeoutError(error)) {
+          console.error(`Gemini ${operation} timed out or aborted: ${error instanceof Error ? error.message : String(error)}`);
+          throw timeoutError();
+        }
+        throw error;
+      }
       const expDelay = Math.min(opts.maxDelayMs, opts.initialDelayMs * 2 ** attempt);
       const jitter = Math.round(Math.random() * opts.jitterRatio * expDelay);
       const delayMs = expDelay + jitter;
+      if (Date.now() + delayMs >= deadlineAt) {
+        console.error(`Gemini ${operation} timed out before next retry (deadline ${opts.overallDeadlineMs}ms)`);
+        throw timeoutError();
+      }
       opts.onRetry?.({
         attempt: attempt + 1,
         delayMs,
@@ -164,6 +194,10 @@ async function fetchWithRetry(
       const expDelay = Math.min(opts.maxDelayMs, opts.initialDelayMs * 2 ** attempt);
       const jitter = Math.round(Math.random() * opts.jitterRatio * expDelay);
       const delayMs = Math.max(expDelay + jitter, serverDelayMs ?? 0);
+      if (Date.now() + delayMs >= deadlineAt) {
+        console.error(`Gemini ${operation} returned ${response.status} but retry wait exceeds deadline (${opts.overallDeadlineMs}ms)`);
+        throw new Error(`Gemini ${operation} failed with status ${response.status} (retry would exceed ${opts.overallDeadlineMs}ms deadline)`);
+      }
       opts.onRetry?.({
         attempt: attempt + 1,
         status: response.status,

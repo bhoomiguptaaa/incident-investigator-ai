@@ -8,6 +8,7 @@ import {
   formatRelativeTimestamp,
   groupTimelineEntries,
   selectTimelineMetricSeries,
+  timelineMetricUnit,
 } from "@/lib/investigation/timeline-explorer";
 
 const base = "2026-01-01T10:00:00.000Z";
@@ -139,6 +140,34 @@ describe("filterTimelineEntries", () => {
     });
     expect(filtered.map((entry) => entry.id)).toEqual(["L3", "L4"]);
   });
+
+  it("hides routine non-anomalous METRIC samples when anomalies-only is on", () => {
+    const entriesWithMetrics: TimelineEntry[] = [
+      logEntry("L-warn", 0, { level: "warn" }),
+      logEntry("L-error", 5, { level: "error" }),
+      ...Array.from({ length: 6 }, (_, index) =>
+        metricEntry(`ROUTINE-${index}`, index * 10, 10, { metric: "memory_mb" }),
+      ),
+      ...Array.from({ length: 6 }, (_, index) =>
+        metricEntry(`SPIKE-${index}`, index * 10, index === 4 ? 95 : 20, {
+          metric: "active_connections",
+        }),
+      ),
+    ];
+    const filtered = filterTimelineEntries(entriesWithMetrics, {
+      service: "all",
+      levels: ALL_TIMELINE_LEVEL_BUCKETS,
+      anomaliesOnly: true,
+    });
+    expect(filtered.map((entry) => entry.id)).toEqual(["L-warn", "L-error", "SPIKE-4"]);
+
+    const all = filterTimelineEntries(entriesWithMetrics, {
+      service: "all",
+      levels: ALL_TIMELINE_LEVEL_BUCKETS,
+      anomaliesOnly: false,
+    });
+    expect(all).toHaveLength(entriesWithMetrics.length);
+  });
 });
 
 describe("entryMatchesEvidence", () => {
@@ -206,6 +235,41 @@ describe("metric overlay helpers", () => {
       "active_connections",
       "query_duration_ms",
     ]);
+  });
+
+  it("prefers incident faulting/affected services over postgres defaults", () => {
+    const entries: TimelineEntry[] = [
+      ...Array.from({ length: 6 }, (_, index) =>
+        metricEntry(`PG-CONN-${index}`, index * 10, 20, { metric: "active_connections" }),
+      ),
+      ...Array.from({ length: 6 }, (_, index) =>
+        metricEntry(`PG-DUR-${index}`, index * 10, 12, { metric: "query_duration_ms" }),
+      ),
+      ...Array.from({ length: 6 }, (_, index) =>
+        metricEntry(`REDIS-${index}`, index * 10, 2, {
+          service: "redis",
+          metric: "latency_ms",
+        }),
+      ),
+      ...Array.from({ length: 6 }, (_, index) =>
+        metricEntry(`INV-${index}`, index * 10, index >= 4 ? 20 : 86, {
+          service: "inventory-service",
+          metric: "cache_hit_rate",
+        }),
+      ),
+    ];
+    const series = selectTimelineMetricSeries(entries, 2, ["redis", "inventory-service"]);
+    expect(series.map((item) => `${item.service}::${item.metric}`)).toEqual([
+      "redis::latency_ms",
+      "inventory-service::cache_hit_rate",
+    ]);
+  });
+
+  it("maps metric names to concise axis units", () => {
+    expect(timelineMetricUnit("latency_ms")).toBe("ms");
+    expect(timelineMetricUnit("active_connections")).toBe("conns");
+    expect(timelineMetricUnit("cache_hit_rate")).toBe("%");
+    expect(timelineMetricUnit("cpu_percent")).toBe("%");
   });
 
   it("collects WARN and ERROR timestamps for reference markers", () => {

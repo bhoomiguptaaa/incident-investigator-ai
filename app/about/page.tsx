@@ -1,6 +1,10 @@
 import { FeedbackForm } from "@/components/FeedbackForm";
 import { readEvaluationReport } from "@/lib/evaluation/report";
-import { describeReportProvider, getDatasetScopeNote } from "@/lib/evaluation/insights";
+import {
+  describeReportProvider,
+  formatReportProviderSummary,
+  getDatasetScopeNote,
+} from "@/lib/evaluation/insights";
 
 const REPO_URL = "https://github.com/bhoomiguptaaa/incident-investigator-ai";
 
@@ -124,7 +128,7 @@ export default function AboutPage() {
                 <td className="py-2 pr-4">Evaluation report</td>
                 <td className="py-2">
                   <StatusPill kind={reportKind} />
-                  {provider ? `${provider.label}: ${provider.note}` : "No evaluation report found."}{" "}
+                  {provider ? formatReportProviderSummary(provider) : "No evaluation report found."}{" "}
                   {report ? getDatasetScopeNote(report) : null}
                 </td>
               </tr>

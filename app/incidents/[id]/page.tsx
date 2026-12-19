@@ -3,7 +3,12 @@ import { notFound } from "next/navigation";
 import { getRepository } from "@/lib/db/index";
 import { getCurrentUser } from "@/lib/auth/server-component-context";
 import { buildTimeline } from "@/lib/investigation/timeline";
-import { buildServiceTopology, computeServiceSignals, rankRootCauseServices } from "@/lib/investigation/topology";
+import {
+  buildServiceTopology,
+  computeServiceSignals,
+  rankRootCauseServices,
+  resolveFaultingServices,
+} from "@/lib/investigation/topology";
 import { formatResolutionDuration } from "@/lib/investigation/rca-view";
 import { getEmbeddingProvider } from "@/lib/gemini/index";
 import { buildHistoricalSummary } from "@/lib/investigation/historical-summary";
@@ -48,7 +53,9 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
     topology,
     computeServiceSignals(logEvents, metricEvents),
   );
-  const faultingServices = serviceRanking.slice(0, 1).map((entry) => entry.service);
+  const faultingServices = resolveFaultingServices({ incident, topology, ranking: serviceRanking });
+  const embeddingProvider = getEmbeddingProvider();
+  const preferredTimelineServices = [...new Set([...faultingServices, ...incident.affectedServices])];
 
   let similarIncidents: SimilarIncident[] = [];
   try {
@@ -56,7 +63,7 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
       buildHistoricalSummary(incident),
       incident.id,
       allIncidents.map((other) => ({ incident: other, summary: buildHistoricalSummary(other) })),
-      getEmbeddingProvider(),
+      embeddingProvider,
       3,
     );
   } catch (similarError) {
@@ -88,7 +95,7 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
         hasPreviousRun={hasPreviousRun}
       />
 
-      <div>
+      <div id="incident-hero">
         <Link href="/incidents" className="text-xs text-sky-400 hover:underline">
           ← Back to incidents
         </Link>
@@ -107,11 +114,15 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-5">
         <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
           <div className="text-xs uppercase tracking-wide text-slate-400">Started</div>
-          <div className="mt-1 text-sm text-slate-100">{formatUtcDateTime(incident.startedAt)}</div>
+          <div className="mt-1 whitespace-nowrap text-[11px] text-slate-100 sm:text-xs">
+            {formatUtcDateTime(incident.startedAt)}
+          </div>
         </div>
         <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
           <div className="text-xs uppercase tracking-wide text-slate-400">Resolved</div>
-          <div className="mt-1 text-sm text-slate-100">{formatUtcDateTime(incident.resolvedAt)}</div>
+          <div className="mt-1 whitespace-nowrap text-[11px] text-slate-100 sm:text-xs">
+            {formatUtcDateTime(incident.resolvedAt)}
+          </div>
         </div>
         <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
           <div className="text-xs uppercase tracking-wide text-slate-400">Duration</div>
@@ -167,8 +178,11 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
               View similar incidents →
             </Link>
           </div>
-          <div className="mb-4">
-            <SimilarIncidentsPreview similar={similarIncidents} />
+          <div className="mb-4 rounded-lg border border-slate-800 bg-slate-900/20 px-4 py-3">
+            <SimilarIncidentsPreview
+              similar={similarIncidents}
+              mockEmbeddings={embeddingProvider.name === "mock"}
+            />
           </div>
           <div className="rounded-lg border border-slate-800 bg-slate-900/20 p-5">
             {hasPreviousRun && latestRun ? (
@@ -192,7 +206,7 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
           <h2 className="mb-3 text-sm font-semibold text-slate-200">
             Timeline <span className="font-normal text-slate-500">({timeline.length} events)</span>
           </h2>
-          <Timeline entries={timeline} />
+          <Timeline entries={timeline} preferredServices={preferredTimelineServices} />
         </section>
       </IncidentEvidenceProvider>
     </main>

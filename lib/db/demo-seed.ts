@@ -4,7 +4,7 @@ import { createMockEmbeddingProvider, createMockLLMProvider } from "@/lib/gemini
 import { runInvestigation } from "@/lib/investigation/pipeline";
 import { persistInvestigationResult } from "@/lib/investigation/persist-result";
 import { buildHistoricalSummary } from "@/lib/investigation/historical-summary";
-import { buildSuccessMetric, saveInvestigationMetricSafely } from "@/lib/observability/investigation-metrics";
+import { buildSuccessMetric } from "@/lib/observability/investigation-metrics";
 import { seedServiceTopology } from "@/lib/db/auto-seed";
 import { FAULT_SLUGS } from "@/simulator/fault-injection/index";
 import type { Repository } from "@/lib/db/repository";
@@ -85,6 +85,10 @@ export interface DemoSeedSummary {
   logEvents: number;
   metricEvents: number;
   documents: number;
+  analysisRuns: number;
+  predictions: number;
+  evidence: number;
+  recommendations: number;
   metrics: number;
 }
 
@@ -176,6 +180,13 @@ export async function seedDemoDataset(repository: Repository): Promise<DemoSeedS
     }
   }
 
+  // Remove every previous observability metric row so re-running the demo
+  // seed cleanly replaces the table (no stale incident ids left behind).
+  const existingMetrics = await repository.listInvestigationMetrics();
+  for (const incidentId of new Set(existingMetrics.map((metric) => metric.incidentId))) {
+    await repository.deleteInvestigationMetricsForIncident(incidentId);
+  }
+
   for (const manifest of manifests) {
     await repository.deleteIncident(manifest.incident.id);
     await repository.deleteInvestigationMetricsForIncident(manifest.incident.id);
@@ -214,6 +225,10 @@ export async function seedDemoDataset(repository: Repository): Promise<DemoSeedS
   const llmProvider = createMockLLMProvider();
   const modelName = llmProvider.model ?? llmProvider.name;
   let metricCount = 0;
+  let analysisRunCount = 0;
+  let predictionCount = 0;
+  let evidenceCount = 0;
+  let recommendationCount = 0;
 
   for (const [index, manifest] of manifests.entries()) {
     const [logEvents, metricEvents] = await Promise.all([
@@ -236,11 +251,18 @@ export async function seedDemoDataset(repository: Repository): Promise<DemoSeedS
     });
 
     await persistInvestigationResult(repository, result);
+    analysisRunCount += 1;
+    predictionCount += result.predictions.length;
+    evidenceCount += result.evidence.length;
+    recommendationCount += result.recommendations.length;
+
     const metric = buildSuccessMetric({ incidentId: manifest.incident.id, modelName, result });
     // Stagger seeded demo metric timestamps so the observability table does
     // not show five identical-looking rows.
     metric.createdAt = new Date(now.getTime() - index * 5 * 60_000).toISOString();
-    await saveInvestigationMetricSafely(repository, metric);
+    // Direct save (not the best-effort helper): a seed run must fail loudly
+    // when the observability table is missing or rejects the row.
+    await repository.saveInvestigationMetric(metric);
     metricCount += 1;
   }
 
@@ -251,6 +273,10 @@ export async function seedDemoDataset(repository: Repository): Promise<DemoSeedS
     logEvents: logEventCount,
     metricEvents: metricEventCount,
     documents: files.length,
+    analysisRuns: analysisRunCount,
+    predictions: predictionCount,
+    evidence: evidenceCount,
+    recommendations: recommendationCount,
     metrics: metricCount,
   };
 }

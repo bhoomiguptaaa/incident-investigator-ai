@@ -29,6 +29,7 @@ import {
   selectTimelineMetricSeries,
   timelineBaseTimestamp,
   timelineLevelBucket,
+  timelineMetricUnit,
   type TimelineEvidenceHighlight,
   type TimelineGroup,
   type TimelineLevelBucket,
@@ -232,11 +233,16 @@ function TimelineGroupRow({
 function MetricOverlayChart({
   entries,
   baseTimestamp,
+  preferredServices,
 }: {
   entries: TimelineEntry[];
   baseTimestamp: string;
+  preferredServices?: readonly string[];
 }) {
-  const series = useMemo(() => selectTimelineMetricSeries(entries), [entries]);
+  const series = useMemo(
+    () => selectTimelineMetricSeries(entries, 2, preferredServices ?? []),
+    [entries, preferredServices],
+  );
   const chartData = useMemo(
     () => buildTimelineChartData(entries, series),
     [entries, series],
@@ -268,8 +274,8 @@ function MetricOverlayChart({
           </span>
         </div>
       </div>
-      <ResponsiveContainer width="100%" height={200}>
-        <LineChart data={chartData.points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+      <ResponsiveContainer width="100%" height={220}>
+        <LineChart data={chartData.points} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
           <XAxis
             dataKey="timestamp"
@@ -281,21 +287,35 @@ function MetricOverlayChart({
           />
           <YAxis
             yAxisId="left"
-            width={56}
+            width={72}
             stroke="#94a3b8"
             tickLine={false}
             axisLine={{ stroke: "#334155" }}
             tickFormatter={(value: number) => formatAxisNumber(value)}
+            label={{
+              value: timelineMetricUnit(series[0]?.metric ?? "") || "value",
+              angle: -90,
+              position: "insideLeft",
+              fill: "#94a3b8",
+              fontSize: 10,
+            }}
           />
           {series.length > 1 ? (
             <YAxis
               yAxisId="right"
               orientation="right"
-              width={56}
+              width={72}
               stroke="#94a3b8"
               tickLine={false}
               axisLine={{ stroke: "#334155" }}
               tickFormatter={(value: number) => formatAxisNumber(value)}
+              label={{
+                value: timelineMetricUnit(series[1]?.metric ?? "") || "value",
+                angle: 90,
+                position: "insideRight",
+                fill: "#94a3b8",
+                fontSize: 10,
+              }}
             />
           ) : null}
           <Tooltip
@@ -350,9 +370,12 @@ function MetricOverlayChart({
 export function Timeline({
   entries,
   highlight,
+  preferredServices,
 }: {
   entries: TimelineEntry[];
   highlight?: TimelineEvidenceHighlight | null;
+  /** Faulting/affected services to prefer in the metric overlay. */
+  preferredServices?: readonly string[];
 }) {
   const sharedEvidence = useIncidentEvidence();
   const activeHighlight = highlight ?? sharedEvidence?.expanded ?? null;
@@ -413,7 +436,7 @@ export function Timeline({
 
   return (
     <div className="flex flex-col gap-4">
-      <MetricOverlayChart entries={entries} baseTimestamp={baseIso} />
+      <MetricOverlayChart entries={entries} baseTimestamp={baseIso} preferredServices={preferredServices} />
 
       <div className="flex flex-col gap-3 rounded-lg border border-slate-800 bg-slate-900/20 p-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -489,7 +512,7 @@ export function Timeline({
               </span>
             ) : null}
           </span>
-          {anomaliesOnly ? <span>INFO rows hidden</span> : null}
+          {anomaliesOnly ? <span>INFO + routine metrics hidden</span> : null}
         </div>
 
         {groups.length === 0 ? (

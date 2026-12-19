@@ -79,6 +79,8 @@ export interface InvestigationResult {
   requestCount: number;
   tokenUsage: TokenUsage;
   resolvedModelVersions: string[];
+  /** Demo-mode only: reason a live Gemini call fell back to the mock provider. */
+  fallbackReason?: string;
 }
 
 const EVIDENCE_COVERAGE_TARGET = 4;
@@ -404,5 +406,6 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
     requestCount,
     tokenUsage,
     resolvedModelVersions: [...resolvedModelVersions],
+    ...(llmProvider.fallbackReason ? { fallbackReason: llmProvider.fallbackReason } : {}),
   };
 }
