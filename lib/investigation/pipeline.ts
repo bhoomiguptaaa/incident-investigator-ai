@@ -12,6 +12,7 @@ import { retrieveHybrid } from "@/lib/retrieval/document-retrieval";
 import { findSimilarIncidents } from "@/lib/retrieval/similar-incidents";
 import { computeRankingScore } from "@/lib/scoring/ranking-score";
 import type { EmbeddingProvider, EvidenceCatalogItem, LLMProvider, TokenUsage } from "@/lib/gemini/types";
+import type { InvestigationStreamEvent, StreamCitation } from "@/lib/investigation/stream-events";
 import type {
   AnalysisRun,
   DocumentRecord,
@@ -49,6 +50,12 @@ export interface RunInvestigationParams {
    * the topology ranking weight directly.
    */
   topologyRankingEnabled?: boolean;
+  /**
+   * Optional progressive progress callback. Stages fire in order:
+   * telemetry -> context -> hypotheses. The caller emits the final/error
+   * events after persistence.
+   */
+  onEvent?: (event: InvestigationStreamEvent) => void | Promise<void>;
 }
 
 export interface CandidateDiagnostics {
@@ -128,6 +135,7 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
     validRootCauses,
     dependencies,
     topologyRankingEnabled = true,
+    onEvent,
   } = params;
 
   const startedAt = Date.now();
@@ -136,6 +144,15 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
   const resolvedModelVersions = new Set<string>();
 
   const summary = buildIncidentSummary(incident, logEvents, metricEvents);
+  const anomalyCount = detectAnomalies(metricEvents).intervals.length;
+  await onEvent?.({
+    type: "telemetry",
+    incidentId: incident.id,
+    logEventCount: logEvents.length,
+    metricEventCount: metricEvents.length,
+    anomalyCount,
+    summary,
+  });
 
   // Topology + statistical anomaly signals shape both the RCA prompt and the
   // final ranking so upstream root causes outrank downstream cascade callers.
@@ -158,6 +175,18 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
   requestCount += 1;
 
   const evidenceCatalog = buildEvidenceCatalog(logEvents, metricEvents, retrievedDocuments, similarIncidents);
+  await onEvent?.({
+    type: "context",
+    incidentId: incident.id,
+    retrievedDocuments: retrievedDocuments.length,
+    similarIncidents: similarIncidents.length,
+    evidenceCatalogSize: evidenceCatalog.length,
+    rootCauseServices: rootCauseServiceRanking.slice(0, 5).map((entry) => ({
+      service: entry.service,
+      score: entry.score,
+      rank: entry.rank,
+    })),
+  });
 
   const candidatesResult = await llmProvider.generateCandidates({
     incidentSummary: summary,
@@ -285,6 +314,45 @@ export async function runInvestigation(params: RunInvestigationParams): Promise<
   });
 
   const finalRootCause = candidateDiagnostics[0]?.rootCause ?? "unknown";
+
+  const hypotheses = candidateDiagnostics.map((diagnostic, index) => ({
+    rootCause: diagnostic.rootCause,
+    confidence: diagnostic.rankingScore,
+    rank: index + 1,
+    supportingEvidenceIds: diagnostic.supportingEvidenceIds,
+    contradictingEvidenceIds: diagnostic.contradictingEvidenceIds,
+  }));
+  const citations: StreamCitation[] = candidateDiagnostics.flatMap((diagnostic) => {
+    const supporting = diagnostic.supportingEvidenceIds.map((id): StreamCitation | null => {
+      const item = catalogById.get(id);
+      if (!item) return null;
+      return {
+        rootCause: diagnostic.rootCause,
+        supportType: "supporting",
+        sourceType: item.sourceType,
+        sourceId: item.sourceId,
+        summary: item.summary,
+      };
+    });
+    const contradicting = diagnostic.contradictingEvidenceIds.map((id): StreamCitation | null => {
+      const item = catalogById.get(id);
+      if (!item) return null;
+      return {
+        rootCause: diagnostic.rootCause,
+        supportType: "contradicting",
+        sourceType: item.sourceType,
+        sourceId: item.sourceId,
+        summary: item.summary,
+      };
+    });
+    return [...supporting, ...contradicting].filter((citation): citation is StreamCitation => citation !== null);
+  });
+  await onEvent?.({
+    type: "hypotheses",
+    incidentId: incident.id,
+    hypotheses,
+    citations,
+  });
 
   const actionsResult = await llmProvider.generateActions({
     incidentSummary: summary,

@@ -79,4 +79,98 @@ describe("InvestigatePanel", () => {
     // The evidence catalog's own summary text is what a real citation renders as.
     expect(screen.getByText(/postgres connection pool exhausted/)).toBeTruthy();
   });
+
+  it("streams NDJSON events and shows each investigation stage progressively", async () => {
+    const streamBody = [
+      JSON.stringify({
+        type: "telemetry",
+        incidentId: "INC-1",
+        logEventCount: 12,
+        metricEventCount: 8,
+        anomalyCount: 2,
+        summary: "incident summary",
+      }),
+      JSON.stringify({
+        type: "context",
+        incidentId: "INC-1",
+        retrievedDocuments: 3,
+        similarIncidents: 1,
+        evidenceCatalogSize: 9,
+        rootCauseServices: [{ service: "postgres", score: 5, rank: 1 }],
+      }),
+      JSON.stringify({
+        type: "hypotheses",
+        incidentId: "INC-1",
+        hypotheses: [{ rootCause: "db_connection_pool_exhaustion", confidence: 0.8, rank: 1, supportingEvidenceIds: ["LOG-1"], contradictingEvidenceIds: [] }],
+        citations: [{ rootCause: "db_connection_pool_exhaustion", supportType: "supporting", sourceType: "log_event", sourceId: "L1", summary: "postgres connection pool exhausted" }],
+      }),
+      JSON.stringify({ type: "final", incidentId: "INC-1", report: successBody }),
+    ].join("\n") + "\n";
+    const encoder = new TextEncoder();
+    const chunks = [streamBody.slice(0, 80), streamBody.slice(80)];
+    const streamResponse = {
+      ok: true,
+      status: 200,
+      body: {
+        getReader() {
+          let index = 0;
+          return {
+            async read() {
+              if (index >= chunks.length) return { done: true, value: undefined };
+              const value = encoder.encode(chunks[index]);
+              index += 1;
+              return { done: false, value };
+            },
+          };
+        },
+      },
+    } as unknown as Response;
+    const fetchMock = vi.fn().mockResolvedValue(streamResponse);
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(<InvestigatePanel incidentId="INC-1" />);
+    await user.click(screen.getByRole("button", { name: "Investigate" }));
+
+    await waitFor(() => expect(screen.getAllByText("db_connection_pool_exhaustion").length).toBeGreaterThanOrEqual(2));
+    expect(fetchMock).toHaveBeenCalledWith("/api/incidents/INC-1/investigate/stream", { method: "POST" });
+    expect(screen.getByText("Telemetry summary & anomaly filtering")).toBeTruthy();
+    expect(screen.getByText("Retrieval & topology context")).toBeTruthy();
+    expect(screen.getByText("Ranked root-cause hypotheses & evidence citations")).toBeTruthy();
+  });
+
+  it("shows a graceful error when the stream emits an error event, without calling the JSON fallback", async () => {
+    const errorBody = JSON.stringify({
+      type: "error",
+      incidentId: "INC-1",
+      code: "upstream",
+      error: "Investigation failed due to an upstream provider error.",
+    }) + "\n";
+    const encoder = new TextEncoder();
+    const streamResponse = {
+      ok: true,
+      status: 200,
+      body: {
+        getReader() {
+          let sent = false;
+          return {
+            async read() {
+              if (sent) return { done: true, value: undefined };
+              sent = true;
+              return { done: false, value: encoder.encode(errorBody) };
+            },
+          };
+        },
+      },
+    } as unknown as Response;
+    const fetchMock = vi.fn().mockResolvedValue(streamResponse);
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(<InvestigatePanel incidentId="INC-1" />);
+    await user.click(screen.getByRole("button", { name: "Investigate" }));
+
+    await waitFor(() => expect(screen.getByText(/upstream provider error/i)).toBeTruthy());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });

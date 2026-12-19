@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LOG_LEVELS, SEVERITIES } from "@/lib/types";
+import { LOG_LEVELS, SEVERITIES, type Severity } from "@/lib/types";
 
 export const incidentIdSchema = z.string().min(1).max(64);
 
@@ -61,3 +61,103 @@ export const authLoginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1).max(200),
 });
+
+const alertSeverityInputSchema = z.enum([
+  "sev1",
+  "sev2",
+  "sev3",
+  "sev4",
+  "critical",
+  "error",
+  "warning",
+  "warn",
+  "info",
+]);
+
+function normalizeAlertSeverity(value: z.infer<typeof alertSeverityInputSchema>): Severity {
+  if (value === "sev1" || value === "sev2" || value === "sev3" || value === "sev4") return value;
+  if (value === "critical") return "sev1";
+  if (value === "error") return "sev2";
+  if (value === "warning" || value === "warn") return "sev3";
+  return "sev4";
+}
+
+function describeDetails(details: unknown): string | undefined {
+  if (typeof details === "string") return details;
+  if (details && typeof details === "object") {
+    const record = details as Record<string, unknown>;
+    const description = record.description ?? record.summary ?? record.message;
+    if (typeof description === "string" && description.trim().length > 0) return description;
+    try {
+      return JSON.stringify(details);
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+const normalizedAlertSchema = z.object({
+  service: z.string().trim().min(1).max(128),
+  title: z.string().trim().min(1).max(500),
+  alert: z.string().trim().min(1).max(500),
+  severity: z.enum(SEVERITIES),
+  description: z.string().max(4000).optional(),
+  timestamp: z.string().datetime().optional(),
+});
+
+export type AlertWebhookPayload = z.infer<typeof normalizedAlertSchema>;
+
+// Flat Slack-style payload: { service, alert | title, severity, description?, timestamp? }
+const flatAlertWebhookSchema = z
+  .object({
+    service: z.string().trim().min(1).max(128),
+    alert: z.string().trim().min(1).max(500).optional(),
+    title: z.string().trim().min(1).max(500).optional(),
+    severity: alertSeverityInputSchema,
+    description: z.string().max(4000).optional(),
+    timestamp: z.string().datetime().optional(),
+  })
+  .refine((data) => Boolean(data.alert || data.title), { message: "Either alert or title is required" })
+  .transform((data) => {
+    const alert = (data.alert ?? data.title)!;
+    return {
+      service: data.service,
+      alert,
+      title: data.title ?? alert,
+      severity: normalizeAlertSeverity(data.severity),
+      ...(data.description !== undefined ? { description: data.description } : {}),
+      ...(data.timestamp !== undefined ? { timestamp: data.timestamp } : {}),
+    };
+  });
+
+const pagerDutyMessageSchema = z.object({
+  event_action: z.string().optional(),
+  payload: z.object({
+    summary: z.string().trim().min(1).max(500),
+    source: z.string().trim().min(1).max(128),
+    severity: alertSeverityInputSchema,
+    timestamp: z.string().datetime().optional(),
+    details: z.unknown().optional(),
+    custom_details: z.unknown().optional(),
+  }),
+});
+
+// PagerDuty-style envelope: { messages: [{ event_action?, payload: {...} }] }
+const pagerDutyAlertWebhookSchema = z
+  .object({ messages: z.array(pagerDutyMessageSchema).min(1).max(10) })
+  .transform((data) => {
+    const message = data.messages[0]!;
+    const payload = message.payload;
+    const description = describeDetails(payload.custom_details) ?? describeDetails(payload.details);
+    return {
+      service: payload.source,
+      alert: payload.summary,
+      title: payload.summary,
+      severity: normalizeAlertSeverity(payload.severity),
+      ...(description !== undefined ? { description: description.slice(0, 4000) } : {}),
+      ...(payload.timestamp !== undefined ? { timestamp: payload.timestamp } : {}),
+    };
+  });
+
+export const alertWebhookPayloadSchema = z.union([pagerDutyAlertWebhookSchema, flatAlertWebhookSchema]);
