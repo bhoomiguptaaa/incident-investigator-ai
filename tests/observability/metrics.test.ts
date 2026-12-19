@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeObservabilitySummary, recentInvestigationMetrics } from "@/lib/observability/metrics";
+import { computeObservabilitySummary, hasMockModelRuns, recentInvestigationMetrics } from "@/lib/observability/metrics";
 import type { InvestigationMetric } from "@/lib/types";
 
 function metric(overrides: Partial<InvestigationMetric> = {}): InvestigationMetric {
@@ -52,6 +52,17 @@ describe("computeObservabilitySummary", () => {
     expect(summary.averageTotalTokens).toBeCloseTo((1000 + 2000 + 0 + 4000) / 4, 10);
     expect(summary.totalEstimatedCostUsd).toBeCloseTo(0.012, 10);
     expect(summary.averageEstimatedCostPerInvestigationUsd).toBeCloseTo(0.003, 10);
+  });
+});
+
+describe("hasMockModelRuns", () => {
+  it("is true when any row comes from the mock provider", () => {
+    expect(hasMockModelRuns([metric({ model: "mock" }), metric({ model: "gemini-2.5-flash" })])).toBe(true);
+  });
+
+  it("is false when every row is a real model", () => {
+    expect(hasMockModelRuns([metric({ model: "gemini-2.5-flash" })])).toBe(false);
+    expect(hasMockModelRuns([])).toBe(false);
   });
 });
 

@@ -71,7 +71,7 @@ export async function seedDemoDataset(repository: Repository): Promise<DemoSeedS
   const modelName = llmProvider.model ?? llmProvider.name;
   let metricCount = 0;
 
-  for (const manifest of manifests) {
+  for (const [index, manifest] of manifests.entries()) {
     const [logEvents, metricEvents] = await Promise.all([
       repository.listLogEvents(manifest.incident.id),
       repository.listMetricEvents(manifest.incident.id),
@@ -92,10 +92,11 @@ export async function seedDemoDataset(repository: Repository): Promise<DemoSeedS
     });
 
     await persistInvestigationResult(repository, result);
-    await saveInvestigationMetricSafely(
-      repository,
-      buildSuccessMetric({ incidentId: manifest.incident.id, modelName, result }),
-    );
+    const metric = buildSuccessMetric({ incidentId: manifest.incident.id, modelName, result });
+    // Stagger seeded demo metric timestamps so the observability table does
+    // not show five identical-looking rows.
+    metric.createdAt = new Date(Date.now() - index * 5 * 60_000).toISOString();
+    await saveInvestigationMetricSafely(repository, metric);
     metricCount += 1;
   }
 

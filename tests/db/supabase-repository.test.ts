@@ -135,6 +135,24 @@ describe("Supabase repository (against a fake postgrest client)", () => {
     expect(await r.getRecommendationsForRun("RUN-1")).toEqual(recommendations);
   });
 
+  it("round-trips persisted evidence summary and similarity columns", async () => {
+    const r = repo();
+    const evidence: Evidence[] = [
+      {
+        id: "EVID-DETAIL",
+        predictionId: "PRED-1",
+        sourceType: "document",
+        sourceId: "DOC-1",
+        supportType: "supporting",
+        summary: "Connection pool runbook",
+        similarity: 0.87,
+      },
+    ];
+    await r.saveEvidence(evidence);
+    const [saved] = await r.getEvidenceForPrediction("PRED-1");
+    expect(saved).toEqual(evidence[0]);
+  });
+
   it("getLatestAnalysisRun returns the most recently created run for that incident", async () => {
     const r = repo();
     await r.saveAnalysisRun({ id: "RUN-1", incidentId: "INC-1", model: "mock", promptVersion: "v1", latencyMs: 100, status: "succeeded", createdAt: "2026-01-01T00:00:00.000Z" });

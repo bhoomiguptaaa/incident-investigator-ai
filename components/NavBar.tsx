@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/server-component-context";
 import { SignOutButton } from "@/components/SignOutButton";
+import { NavLink } from "@/components/NavLink";
 import { isDemoMode } from "@/lib/config/demo-mode";
 
 const LINKS = [
@@ -33,13 +34,7 @@ export async function NavBar() {
         ) : null}
         <div className="flex items-center gap-1 text-sm">
           {LINKS.filter((link) => !link.requiresAuth || user).map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="rounded-md px-3 py-1.5 text-slate-300 transition-colors hover:bg-slate-800/70 hover:text-slate-50"
-            >
-              {link.label}
-            </Link>
+            <NavLink key={link.href} href={link.href} label={link.label} />
           ))}
           {user ? (
             <div className="ml-2 flex items-center gap-2 border-l border-slate-800 pl-3">
@@ -49,7 +44,7 @@ export async function NavBar() {
           ) : (
             <Link
               href="/login"
-              className="ml-2 rounded-md border-l border-slate-800 px-3 py-1.5 pl-3 text-slate-300 transition-colors hover:bg-slate-800/70 hover:text-slate-50"
+              className="ml-2 rounded-md border border-slate-600 bg-slate-800 px-3 py-1.5 font-medium text-slate-100 transition-colors hover:border-slate-500 hover:bg-slate-700"
             >
               Log in
             </Link>

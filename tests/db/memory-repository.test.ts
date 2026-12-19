@@ -117,6 +117,24 @@ describe("createMemoryRepository", () => {
     expect(recommendations).toHaveLength(1);
   });
 
+  it("retains persisted evidence summary and similarity detail on reload", async () => {
+    const repo = createMemoryRepository();
+    await repo.saveEvidence([
+      {
+        id: "EVID-1",
+        predictionId: "PRED-1",
+        sourceType: "document",
+        sourceId: "DOC-1",
+        supportType: "supporting",
+        summary: "Connection pool runbook",
+        similarity: 0.87,
+      },
+    ]);
+    const [saved] = await repo.getEvidenceForPrediction("PRED-1");
+    expect(saved?.summary).toBe("Connection pool runbook");
+    expect(saved?.similarity).toBe(0.87);
+  });
+
   it("getLatestAnalysisRun returns the most recently created run", async () => {
     const repo = createMemoryRepository();
     await repo.saveAnalysisRun({ id: "RUN-1", incidentId: "INC-0001", model: "mock", promptVersion: "v1", latencyMs: 100, status: "succeeded", createdAt: "2026-01-01T00:00:00.000Z" });

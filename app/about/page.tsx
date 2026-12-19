@@ -1,8 +1,12 @@
 import { FeedbackForm } from "@/components/FeedbackForm";
+import { readEvaluationReport } from "@/lib/evaluation/report";
+import { describeReportProvider, getDatasetScopeNote } from "@/lib/evaluation/insights";
 
 const REPO_URL = "https://github.com/bhoomiguptaaa/incident-investigator-ai";
 
 export default function AboutPage() {
+  const report = readEvaluationReport();
+  const provider = report ? describeReportProvider(report) : null;
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-10">
       <div>
@@ -67,8 +71,8 @@ export default function AboutPage() {
               <tr>
                 <td className="py-2 pr-4">Evaluation report</td>
                 <td className="py-2">
-                  Real numbers from an actual evaluation run — but against the mock provider baseline, not a
-                  Gemini quality claim (see the Evaluation page&apos;s notes)
+                  {provider ? `${provider.label}: ${provider.note}` : "No evaluation report found."}{" "}
+                  {report ? getDatasetScopeNote(report) : null}
                 </td>
               </tr>
             </tbody>
