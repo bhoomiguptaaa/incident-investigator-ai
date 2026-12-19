@@ -1,0 +1,83 @@
+name: Docker & Schema Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docker-compose.yml"
+      - "simulator/**"
+      - "supabase/**"
+      - ".github/workflows/docker-check.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "docker-compose.yml"
+      - "simulator/**"
+      - "supabase/**"
+      - ".github/workflows/docker-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose-and-migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Docker Compose syntax
+        run: docker compose config --quiet
+
+      - name: Start pgvector Postgres 16 container
+        run: |
+          docker run -d --name pgvector-check \
+            -e POSTGRES_USER=incident_investigator \
+            -e POSTGRES_PASSWORD=incident_investigator \
+            -e POSTGRES_DB=incident_investigator \
+            -v "${{ github.workspace }}:/workspace:ro" \
+            pgvector/pgvector:pg16
+
+          # Check TCP (-h 127.0.0.1) so we wait past the entrypoint's temporary
+          # initdb socket server and only proceed once Postgres is fully up.
+          for _ in $(seq 1 30); do
+            if docker exec pgvector-check pg_isready -h 127.0.0.1 -U incident_investigator -d incident_investigator; then
+              exit 0
+            fi
+            sleep 1
+          done
+
+          docker logs pgvector-check
+          exit 1
+
+      - name: Apply local auth shim and migrations in order
+        run: |
+          set -euo pipefail
+          mapfile -t migrations < <(printf '%s\n' supabase/migrations/*.sql | LC_ALL=C sort)
+          if [ "${#migrations[@]}" -eq 0 ] || [ ! -f "${migrations[0]}" ]; then
+            echo "No migration files found in supabase/migrations/" >&2
+            exit 1
+          fi
+
+          for sql in "supabase/local-init/0000_local_auth.sql" "${migrations[@]}"; do
+            echo "Applying ${sql}..."
+            docker exec -e PGPASSWORD=incident_investigator pgvector-check psql \
+              -h 127.0.0.1 \
+              -U incident_investigator \
+              -d incident_investigator \
+              -v ON_ERROR_STOP=1 \
+              -f "/workspace/${sql}"
+          done
+
+          docker exec -e PGPASSWORD=incident_investigator pgvector-check psql \
+            -h 127.0.0.1 \
+            -U incident_investigator \
+            -d incident_investigator \
+            -v ON_ERROR_STOP=1 \
+            -c "\dt auth.*" \
+            -c "\dt public.*" \
+            -c "\d public.evidence"
+
+      - name: Stop pgvector container
+        if: always()
+        run: docker rm -f pgvector-check >/dev/null 2>&1 || true
