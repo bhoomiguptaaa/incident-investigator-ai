@@ -26,6 +26,8 @@ export interface Repository {
   listIncidents(ownerId: string | null): Promise<Incident[]>;
   getIncident(id: string, ownerId: string | null): Promise<Incident | null>;
   upsertIncident(incident: Incident): Promise<void>;
+  /** Deletes an incident and its dependent rows (logs, metrics, runs, evidence). */
+  deleteIncident(incidentId: string): Promise<void>;
 
   listServices(): Promise<Service[]>;
   listServiceDependencies(): Promise<ServiceDependency[]>;
@@ -55,4 +57,5 @@ export interface Repository {
 
   saveInvestigationMetric(metric: InvestigationMetric): Promise<void>;
   listInvestigationMetrics(): Promise<InvestigationMetric[]>;
+  deleteInvestigationMetricsForIncident(incidentId: string): Promise<void>;
 }

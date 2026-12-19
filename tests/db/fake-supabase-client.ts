@@ -9,7 +9,7 @@ interface TableState {
 type Resolver = (result: { data: unknown; error: unknown }) => void;
 
 class FakeQueryBuilder implements PromiseLike<{ data: unknown; error: unknown }> {
-  private op: "select" | "upsert" | "insert" = "select";
+  private op: "select" | "upsert" | "insert" | "delete" = "select";
   private payload: unknown;
   private filters: Array<[string, unknown]> = [];
   private single = false;
@@ -39,6 +39,11 @@ class FakeQueryBuilder implements PromiseLike<{ data: unknown; error: unknown }>
   insert(payload: unknown): this {
     this.op = "insert";
     this.payload = payload;
+    return this;
+  }
+
+  delete(): this {
+    this.op = "delete";
     return this;
   }
 
@@ -91,6 +96,14 @@ class FakeQueryBuilder implements PromiseLike<{ data: unknown; error: unknown }>
         else state.rows.push(row);
       }
       return Promise.resolve(resolve({ data: rows, error: null }) as TResult1);
+    }
+
+    if (this.op === "delete") {
+      const remaining = state.rows.filter(
+        (row) => !this.filters.every(([column, value]) => row[column] === value),
+      );
+      state.rows.splice(0, state.rows.length, ...remaining);
+      return Promise.resolve(resolve({ data: null, error: null }) as TResult1);
     }
 
     let results = state.rows.filter((row) => {

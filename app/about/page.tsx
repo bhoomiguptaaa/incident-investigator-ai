@@ -4,9 +4,32 @@ import { describeReportProvider, getDatasetScopeNote } from "@/lib/evaluation/in
 
 const REPO_URL = "https://github.com/bhoomiguptaaa/incident-investigator-ai";
 
+const ARCHITECTURE_STEPS = [
+  "Simulator / Parsers",
+  "Retrieval",
+  "Topology & Ranking",
+  "Verification / Streaming UI",
+];
+
+function StatusPill({ kind }: { kind: "real" | "mock" }) {
+  return (
+    <span
+      className={`mr-2 inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+        kind === "real"
+          ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-200"
+          : "border-amber-500/50 bg-amber-500/15 text-amber-200"
+      }`}
+    >
+      {kind === "real" ? "Real" : "Mock"}
+    </span>
+  );
+}
+
 export default function AboutPage() {
   const report = readEvaluationReport();
   const provider = report ? describeReportProvider(report) : null;
+  const reportKind = provider?.kind === "mock" ? "mock" : "real";
+
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-10">
       <div>
@@ -29,6 +52,24 @@ export default function AboutPage() {
       </section>
 
       <section className="rounded-lg border border-slate-800 bg-slate-900/40 p-5">
+        <h2 className="text-sm font-semibold text-slate-200">Architecture flow</h2>
+        <ol className="mt-3 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-200">
+          {ARCHITECTURE_STEPS.map((step, index) => (
+            <li key={step} className="flex items-center gap-2">
+              {index > 0 ? (
+                <span aria-hidden className="text-sky-400">
+                  →
+                </span>
+              ) : null}
+              <span className="rounded-md border border-slate-700 bg-slate-950/60 px-2.5 py-1.5">
+                {step}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="rounded-lg border border-slate-800 bg-slate-900/40 p-5">
         <h2 className="text-sm font-semibold text-slate-200">What&apos;s real vs. mock in this deployment</h2>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[520px] border-collapse text-sm">
@@ -41,26 +82,37 @@ export default function AboutPage() {
             <tbody className="text-slate-300">
               <tr className="border-b border-slate-800/60">
                 <td className="py-2 pr-4">Incident simulator, fault injection, dataset generation</td>
-                <td className="py-2">Real — 56 labeled incidents across 8 fault types, generated and committed</td>
+                <td className="py-2">
+                  <StatusPill kind="real" />
+                  Real — 56 labeled incidents across 8 fault types, generated and committed
+                </td>
               </tr>
               <tr className="border-b border-slate-800/60">
                 <td className="py-2 pr-4">Investigation pipeline (RAG retrieval, ranking, evidence linking)</td>
-                <td className="py-2">Real logic — runs end-to-end against whichever providers are configured</td>
+                <td className="py-2">
+                  <StatusPill kind="real" />
+                  Real logic — runs end-to-end against whichever providers are configured
+                </td>
               </tr>
               <tr className="border-b border-slate-800/60">
                 <td className="py-2 pr-4">LLM provider (root-cause generation, verification, actions)</td>
                 <td className="py-2">
+                  <StatusPill kind="mock" />
                   Mock by default (deterministic, seeded); swaps to real Gemini automatically when{" "}
                   <code className="rounded bg-slate-800 px-1 py-0.5 text-xs">GEMINI_API_KEY</code> is set
                 </td>
               </tr>
               <tr className="border-b border-slate-800/60">
                 <td className="py-2 pr-4">Embedding / retrieval provider</td>
-                <td className="py-2">Mock by default; real Gemini embeddings when configured</td>
+                <td className="py-2">
+                  <StatusPill kind="mock" />
+                  Mock by default; real Gemini embeddings when configured
+                </td>
               </tr>
               <tr className="border-b border-slate-800/60">
                 <td className="py-2 pr-4">Data storage</td>
                 <td className="py-2">
+                  <StatusPill kind="real" />
                   In-memory repository by default (does not persist across process restarts); real Supabase
                   Postgres when <code className="rounded bg-slate-800 px-1 py-0.5 text-xs">SUPABASE_URL</code> /{" "}
                   <code className="rounded bg-slate-800 px-1 py-0.5 text-xs">SUPABASE_SERVICE_ROLE_KEY</code> are
@@ -71,6 +123,7 @@ export default function AboutPage() {
               <tr>
                 <td className="py-2 pr-4">Evaluation report</td>
                 <td className="py-2">
+                  <StatusPill kind={reportKind} />
                   {provider ? `${provider.label}: ${provider.note}` : "No evaluation report found."}{" "}
                   {report ? getDatasetScopeNote(report) : null}
                 </td>
