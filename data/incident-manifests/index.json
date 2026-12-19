@@ -1,282 +1,1514 @@
 [
   {
-    "id": "INC-0001",
+    "id": "INC-01-0001",
     "fault": "db_connection_pool_exhaustion",
-    "severity": "sev4"
+    "severity": "sev1",
+    "seed": 1,
+    "scenario": "standard"
   },
   {
-    "id": "INC-0002",
+    "id": "INC-01-0002",
     "fault": "db_connection_pool_exhaustion",
-    "severity": "sev3"
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0003",
+    "id": "INC-01-0003",
     "fault": "db_connection_pool_exhaustion",
-    "severity": "sev3"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0004",
+    "id": "INC-01-0004",
     "fault": "db_connection_pool_exhaustion",
-    "severity": "sev4"
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "red_herring"
   },
   {
-    "id": "INC-0005",
+    "id": "INC-01-0005",
     "fault": "db_connection_pool_exhaustion",
-    "severity": "sev2"
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "combined"
   },
   {
-    "id": "INC-0006",
+    "id": "INC-01-0006",
     "fault": "db_connection_pool_exhaustion",
-    "severity": "sev3"
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0007",
+    "id": "INC-01-0007",
     "fault": "db_connection_pool_exhaustion",
-    "severity": "sev2"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0008",
+    "id": "INC-01-0008",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-01-0009",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-01-0010",
     "fault": "db_slow_query",
-    "severity": "sev3"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "standard"
   },
   {
-    "id": "INC-0009",
+    "id": "INC-01-0011",
     "fault": "db_slow_query",
-    "severity": "sev4"
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0010",
+    "id": "INC-01-0012",
     "fault": "db_slow_query",
-    "severity": "sev3"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0011",
+    "id": "INC-01-0013",
     "fault": "db_slow_query",
-    "severity": "sev3"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "red_herring"
   },
   {
-    "id": "INC-0012",
+    "id": "INC-01-0014",
     "fault": "db_slow_query",
-    "severity": "sev3"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "combined"
   },
   {
-    "id": "INC-0013",
+    "id": "INC-01-0015",
     "fault": "db_slow_query",
-    "severity": "sev2"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0014",
+    "id": "INC-01-0016",
     "fault": "db_slow_query",
-    "severity": "sev2"
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0015",
+    "id": "INC-01-0017",
+    "fault": "db_slow_query",
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-01-0018",
+    "fault": "db_slow_query",
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-01-0019",
     "fault": "memory_leak",
-    "severity": "sev3"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "standard"
   },
   {
-    "id": "INC-0016",
+    "id": "INC-01-0020",
     "fault": "memory_leak",
-    "severity": "sev3"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0017",
+    "id": "INC-01-0021",
     "fault": "memory_leak",
-    "severity": "sev3"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0018",
+    "id": "INC-01-0022",
     "fault": "memory_leak",
-    "severity": "sev2"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "red_herring"
   },
   {
-    "id": "INC-0019",
+    "id": "INC-01-0023",
     "fault": "memory_leak",
-    "severity": "sev3"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "combined"
   },
   {
-    "id": "INC-0020",
+    "id": "INC-01-0024",
     "fault": "memory_leak",
-    "severity": "sev4"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0021",
+    "id": "INC-01-0025",
     "fault": "memory_leak",
-    "severity": "sev4"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0022",
+    "id": "INC-01-0026",
+    "fault": "memory_leak",
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-01-0027",
+    "fault": "memory_leak",
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-01-0028",
     "fault": "dependency_timeout",
-    "severity": "sev3"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "standard"
   },
   {
-    "id": "INC-0023",
+    "id": "INC-01-0029",
     "fault": "dependency_timeout",
-    "severity": "sev4"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0024",
+    "id": "INC-01-0030",
     "fault": "dependency_timeout",
-    "severity": "sev4"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0025",
+    "id": "INC-01-0031",
     "fault": "dependency_timeout",
-    "severity": "sev2"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "red_herring"
   },
   {
-    "id": "INC-0026",
+    "id": "INC-01-0032",
     "fault": "dependency_timeout",
-    "severity": "sev2"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "combined"
   },
   {
-    "id": "INC-0027",
+    "id": "INC-01-0033",
     "fault": "dependency_timeout",
-    "severity": "sev4"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0028",
+    "id": "INC-01-0034",
     "fault": "dependency_timeout",
-    "severity": "sev4"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0029",
+    "id": "INC-01-0035",
+    "fault": "dependency_timeout",
+    "severity": "sev1",
+    "seed": 1,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-01-0036",
+    "fault": "dependency_timeout",
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-01-0037",
     "fault": "cpu_spike",
-    "severity": "sev3"
+    "severity": "sev1",
+    "seed": 1,
+    "scenario": "standard"
   },
   {
-    "id": "INC-0030",
+    "id": "INC-01-0038",
     "fault": "cpu_spike",
-    "severity": "sev3"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0031",
+    "id": "INC-01-0039",
     "fault": "cpu_spike",
-    "severity": "sev2"
+    "severity": "sev1",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0032",
+    "id": "INC-01-0040",
     "fault": "cpu_spike",
-    "severity": "sev2"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "red_herring"
   },
   {
-    "id": "INC-0033",
+    "id": "INC-01-0041",
     "fault": "cpu_spike",
-    "severity": "sev1"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "combined"
   },
   {
-    "id": "INC-0034",
+    "id": "INC-01-0042",
     "fault": "cpu_spike",
-    "severity": "sev4"
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0035",
+    "id": "INC-01-0043",
     "fault": "cpu_spike",
-    "severity": "sev4"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0036",
+    "id": "INC-01-0044",
+    "fault": "cpu_spike",
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-01-0045",
+    "fault": "cpu_spike",
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-01-0046",
     "fault": "redis_unavailable",
-    "severity": "sev3"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "standard"
   },
   {
-    "id": "INC-0037",
+    "id": "INC-01-0047",
     "fault": "redis_unavailable",
-    "severity": "sev4"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0038",
+    "id": "INC-01-0048",
     "fault": "redis_unavailable",
-    "severity": "sev4"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0039",
+    "id": "INC-01-0049",
     "fault": "redis_unavailable",
-    "severity": "sev3"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "red_herring"
   },
   {
-    "id": "INC-0040",
+    "id": "INC-01-0050",
     "fault": "redis_unavailable",
-    "severity": "sev4"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "combined"
   },
   {
-    "id": "INC-0041",
+    "id": "INC-01-0051",
     "fault": "redis_unavailable",
-    "severity": "sev3"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0042",
+    "id": "INC-01-0052",
     "fault": "redis_unavailable",
-    "severity": "sev1"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0043",
+    "id": "INC-01-0053",
+    "fault": "redis_unavailable",
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-01-0054",
+    "fault": "redis_unavailable",
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-01-0055",
     "fault": "worker_backlog",
-    "severity": "sev2"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "standard"
   },
   {
-    "id": "INC-0044",
+    "id": "INC-01-0056",
     "fault": "worker_backlog",
-    "severity": "sev3"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0045",
+    "id": "INC-01-0057",
     "fault": "worker_backlog",
-    "severity": "sev4"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0046",
+    "id": "INC-01-0058",
     "fault": "worker_backlog",
-    "severity": "sev4"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "red_herring"
   },
   {
-    "id": "INC-0047",
+    "id": "INC-01-0059",
     "fault": "worker_backlog",
-    "severity": "sev2"
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "combined"
   },
   {
-    "id": "INC-0048",
+    "id": "INC-01-0060",
     "fault": "worker_backlog",
-    "severity": "sev3"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0049",
+    "id": "INC-01-0061",
     "fault": "worker_backlog",
-    "severity": "sev1"
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0050",
-    "fault": "bad_config_deploy",
-    "severity": "sev3"
+    "id": "INC-01-0062",
+    "fault": "worker_backlog",
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "red_herring"
   },
   {
-    "id": "INC-0051",
-    "fault": "bad_config_deploy",
-    "severity": "sev3"
+    "id": "INC-01-0063",
+    "fault": "worker_backlog",
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "standard"
   },
   {
-    "id": "INC-0052",
+    "id": "INC-01-0064",
     "fault": "bad_config_deploy",
-    "severity": "sev2"
+    "severity": "sev2",
+    "seed": 1,
+    "scenario": "standard"
   },
   {
-    "id": "INC-0053",
+    "id": "INC-01-0065",
     "fault": "bad_config_deploy",
-    "severity": "sev2"
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "multi_fault"
   },
   {
-    "id": "INC-0054",
+    "id": "INC-01-0066",
     "fault": "bad_config_deploy",
-    "severity": "sev3"
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "noisy_logs"
   },
   {
-    "id": "INC-0055",
+    "id": "INC-01-0067",
     "fault": "bad_config_deploy",
-    "severity": "sev1"
+    "severity": "sev1",
+    "seed": 1,
+    "scenario": "red_herring"
   },
   {
-    "id": "INC-0056",
+    "id": "INC-01-0068",
     "fault": "bad_config_deploy",
-    "severity": "sev2"
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-01-0069",
+    "fault": "bad_config_deploy",
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-01-0070",
+    "fault": "bad_config_deploy",
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-01-0071",
+    "fault": "bad_config_deploy",
+    "severity": "sev4",
+    "seed": 1,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-01-0072",
+    "fault": "bad_config_deploy",
+    "severity": "sev3",
+    "seed": 1,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0001",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0002",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0003",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0004",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0005",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev1",
+    "seed": 2,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-02-0006",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0007",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev1",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0008",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0009",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0010",
+    "fault": "db_slow_query",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0011",
+    "fault": "db_slow_query",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0012",
+    "fault": "db_slow_query",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0013",
+    "fault": "db_slow_query",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0014",
+    "fault": "db_slow_query",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-02-0015",
+    "fault": "db_slow_query",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0016",
+    "fault": "db_slow_query",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0017",
+    "fault": "db_slow_query",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0018",
+    "fault": "db_slow_query",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0019",
+    "fault": "memory_leak",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0020",
+    "fault": "memory_leak",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0021",
+    "fault": "memory_leak",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0022",
+    "fault": "memory_leak",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0023",
+    "fault": "memory_leak",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-02-0024",
+    "fault": "memory_leak",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0025",
+    "fault": "memory_leak",
+    "severity": "sev1",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0026",
+    "fault": "memory_leak",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0027",
+    "fault": "memory_leak",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0028",
+    "fault": "dependency_timeout",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0029",
+    "fault": "dependency_timeout",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0030",
+    "fault": "dependency_timeout",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0031",
+    "fault": "dependency_timeout",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0032",
+    "fault": "dependency_timeout",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-02-0033",
+    "fault": "dependency_timeout",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0034",
+    "fault": "dependency_timeout",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0035",
+    "fault": "dependency_timeout",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0036",
+    "fault": "dependency_timeout",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0037",
+    "fault": "cpu_spike",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0038",
+    "fault": "cpu_spike",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0039",
+    "fault": "cpu_spike",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0040",
+    "fault": "cpu_spike",
+    "severity": "sev1",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0041",
+    "fault": "cpu_spike",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-02-0042",
+    "fault": "cpu_spike",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0043",
+    "fault": "cpu_spike",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0044",
+    "fault": "cpu_spike",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0045",
+    "fault": "cpu_spike",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0046",
+    "fault": "redis_unavailable",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0047",
+    "fault": "redis_unavailable",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0048",
+    "fault": "redis_unavailable",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0049",
+    "fault": "redis_unavailable",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0050",
+    "fault": "redis_unavailable",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-02-0051",
+    "fault": "redis_unavailable",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0052",
+    "fault": "redis_unavailable",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0053",
+    "fault": "redis_unavailable",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0054",
+    "fault": "redis_unavailable",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0055",
+    "fault": "worker_backlog",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0056",
+    "fault": "worker_backlog",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0057",
+    "fault": "worker_backlog",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0058",
+    "fault": "worker_backlog",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0059",
+    "fault": "worker_backlog",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-02-0060",
+    "fault": "worker_backlog",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0061",
+    "fault": "worker_backlog",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0062",
+    "fault": "worker_backlog",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0063",
+    "fault": "worker_backlog",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0064",
+    "fault": "bad_config_deploy",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-02-0065",
+    "fault": "bad_config_deploy",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0066",
+    "fault": "bad_config_deploy",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0067",
+    "fault": "bad_config_deploy",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0068",
+    "fault": "bad_config_deploy",
+    "severity": "sev4",
+    "seed": 2,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-02-0069",
+    "fault": "bad_config_deploy",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-02-0070",
+    "fault": "bad_config_deploy",
+    "severity": "sev3",
+    "seed": 2,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-02-0071",
+    "fault": "bad_config_deploy",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-02-0072",
+    "fault": "bad_config_deploy",
+    "severity": "sev2",
+    "seed": 2,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0001",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev1",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0002",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0003",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0004",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev1",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0005",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-03-0006",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0007",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0008",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0009",
+    "fault": "db_connection_pool_exhaustion",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0010",
+    "fault": "db_slow_query",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0011",
+    "fault": "db_slow_query",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0012",
+    "fault": "db_slow_query",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0013",
+    "fault": "db_slow_query",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0014",
+    "fault": "db_slow_query",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-03-0015",
+    "fault": "db_slow_query",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0016",
+    "fault": "db_slow_query",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0017",
+    "fault": "db_slow_query",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0018",
+    "fault": "db_slow_query",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0019",
+    "fault": "memory_leak",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0020",
+    "fault": "memory_leak",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0021",
+    "fault": "memory_leak",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0022",
+    "fault": "memory_leak",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0023",
+    "fault": "memory_leak",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-03-0024",
+    "fault": "memory_leak",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0025",
+    "fault": "memory_leak",
+    "severity": "sev1",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0026",
+    "fault": "memory_leak",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0027",
+    "fault": "memory_leak",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0028",
+    "fault": "dependency_timeout",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0029",
+    "fault": "dependency_timeout",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0030",
+    "fault": "dependency_timeout",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0031",
+    "fault": "dependency_timeout",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0032",
+    "fault": "dependency_timeout",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-03-0033",
+    "fault": "dependency_timeout",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0034",
+    "fault": "dependency_timeout",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0035",
+    "fault": "dependency_timeout",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0036",
+    "fault": "dependency_timeout",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0037",
+    "fault": "cpu_spike",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0038",
+    "fault": "cpu_spike",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0039",
+    "fault": "cpu_spike",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0040",
+    "fault": "cpu_spike",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0041",
+    "fault": "cpu_spike",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-03-0042",
+    "fault": "cpu_spike",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0043",
+    "fault": "cpu_spike",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0044",
+    "fault": "cpu_spike",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0045",
+    "fault": "cpu_spike",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0046",
+    "fault": "redis_unavailable",
+    "severity": "sev1",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0047",
+    "fault": "redis_unavailable",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0048",
+    "fault": "redis_unavailable",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0049",
+    "fault": "redis_unavailable",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0050",
+    "fault": "redis_unavailable",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-03-0051",
+    "fault": "redis_unavailable",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0052",
+    "fault": "redis_unavailable",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0053",
+    "fault": "redis_unavailable",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0054",
+    "fault": "redis_unavailable",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0055",
+    "fault": "worker_backlog",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0056",
+    "fault": "worker_backlog",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0057",
+    "fault": "worker_backlog",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0058",
+    "fault": "worker_backlog",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0059",
+    "fault": "worker_backlog",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-03-0060",
+    "fault": "worker_backlog",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0061",
+    "fault": "worker_backlog",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0062",
+    "fault": "worker_backlog",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0063",
+    "fault": "worker_backlog",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0064",
+    "fault": "bad_config_deploy",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "standard"
+  },
+  {
+    "id": "INC-03-0065",
+    "fault": "bad_config_deploy",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0066",
+    "fault": "bad_config_deploy",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0067",
+    "fault": "bad_config_deploy",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0068",
+    "fault": "bad_config_deploy",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "combined"
+  },
+  {
+    "id": "INC-03-0069",
+    "fault": "bad_config_deploy",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "multi_fault"
+  },
+  {
+    "id": "INC-03-0070",
+    "fault": "bad_config_deploy",
+    "severity": "sev4",
+    "seed": 3,
+    "scenario": "noisy_logs"
+  },
+  {
+    "id": "INC-03-0071",
+    "fault": "bad_config_deploy",
+    "severity": "sev3",
+    "seed": 3,
+    "scenario": "red_herring"
+  },
+  {
+    "id": "INC-03-0072",
+    "fault": "bad_config_deploy",
+    "severity": "sev2",
+    "seed": 3,
+    "scenario": "standard"
   }
 ]

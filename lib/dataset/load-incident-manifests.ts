@@ -18,6 +18,10 @@ export interface IncidentManifestFile {
     affectedServices: string[];
     expectedEvidence: string[];
     validActions: string[];
+    seed?: number;
+    scenario?: string;
+    secondaryFaults?: string[];
+    redHerringServices?: string[];
   };
   logEvents: LogEvent[];
   metricEvents: MetricEvent[];

@@ -22,6 +22,26 @@ const evaluationSummarySchema = z.object({
   failureRate: z.number(),
 });
 
+const confidenceIntervalSchema = z.object({
+  mean: z.number(),
+  lower: z.number(),
+  upper: z.number(),
+  halfWidth: z.number(),
+  n: z.number(),
+});
+
+const multiSeedSummarySchema = z.object({
+  seedCount: z.number(),
+  seeds: z.array(z.union([z.number(), z.string()])),
+  metrics: z.object({
+    top1Accuracy: confidenceIntervalSchema,
+    top3Accuracy: confidenceIntervalSchema,
+    evidenceRecallAt5: confidenceIntervalSchema,
+    citedEvidenceRecall: confidenceIntervalSchema,
+  }),
+  pooled: evaluationSummarySchema,
+});
+
 export const caseBenchmarkResultSchema = z.object({
   incidentId: z.string(),
   faultTruth: z.string(),
@@ -46,6 +66,7 @@ export const benchmarkEntrySchema = z.object({
   rateLimitRetries: z.number().optional(),
   totalRetryWaitMs: z.number().optional(),
   pricingNote: z.string().optional(),
+  multiSeed: multiSeedSummarySchema.optional(),
   caseResults: z.array(caseBenchmarkResultSchema).optional(),
 });
 
@@ -58,6 +79,8 @@ const evaluationReportSchema = z.object({
   primary: evaluationSummarySchema,
   heuristicBaseline: evaluationSummarySchema.optional(),
   benchmarks: z.array(benchmarkEntrySchema).optional(),
+  multiSeed: multiSeedSummarySchema.optional(),
+  dataset: z.enum(["synthetic", "external"]).optional(),
   ablations: z.object({
     a_retrieval_vs_no_retrieval: z.object({
       withRetrieval: evaluationSummarySchema,
@@ -75,6 +98,12 @@ const evaluationReportSchema = z.object({
       vectorOnlyTop1RunbookMatchRate: z.number(),
       hybridTop1RunbookMatchRate: z.number(),
     }),
+    e_topology_ranking_on_vs_off: z
+      .object({
+        withTopology: evaluationSummarySchema,
+        withoutTopology: evaluationSummarySchema,
+      })
+      .optional(),
   }),
   notes: z.array(z.string()),
 });

@@ -1,0 +1,7 @@
+timestamp,service,metric,value
+2026-02-01T10:00:00Z,postgres,active_connections,22
+2026-02-01T10:01:00Z,postgres,active_connections,45
+2026-02-01T10:02:00Z,postgres,active_connections,88
+2026-02-01T10:03:00Z,postgres,active_connections,100
+2026-02-01T10:04:00Z,payment-service,latency_ms,900
+2026-02-01T10:05:00Z,payment-service,latency_ms,2400

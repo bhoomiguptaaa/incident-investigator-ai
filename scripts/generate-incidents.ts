@@ -6,18 +6,25 @@
  * JSON file per incident under data/incident-manifests/, plus an
  * index.json summarizing the whole set.
  *
- * Run with: npx tsx scripts/generate-incidents.ts
+ * Multi-seed usage:
+ *   npx tsx scripts/generate-incidents.ts --seeds 3 --count 9
+ *   npx tsx scripts/generate-incidents.ts --seeds 11,22,33 --count 9
+ *
+ * Without --seeds, the legacy deterministic dataset (7 incidents per fault,
+ * standard scenarios) is generated.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Incident, IncidentStatus, LogEvent, MetricEvent, Severity } from "@/lib/types";
 import type { GroundTruthManifest } from "@/simulator/types";
 import { FAULT_REGISTRY, FAULT_SLUGS } from "@/simulator/fault-injection/index";
+import { HARD_SCENARIO_CYCLE, applyScenario, type HardScenario } from "@/simulator/fault-injection/scenarios";
 import { generateBaselineTraffic } from "@/simulator/traffic/generator";
 import { seededRng } from "@/simulator/random";
 import { resetEventCounters } from "@/simulator/fault-injection/helpers";
 
 const INCIDENTS_PER_FAULT = 7;
+const MULTI_SEED_DEFAULT_COUNT = 9;
 const OUTPUT_DIR = path.resolve(import.meta.dirname, "..", "data", "incident-manifests");
 const BASE_DATE = new Date("2026-01-15T00:00:00.000Z");
 
@@ -99,7 +106,16 @@ interface GeneratedIncident {
   metricEvents: MetricEvent[];
 }
 
-export function generateOneIncident(fault: string, incidentId: string): GeneratedIncident {
+export interface GenerateIncidentOptions {
+  scenario?: HardScenario;
+  seed?: number;
+}
+
+export function generateOneIncident(
+  fault: string,
+  incidentId: string,
+  options: GenerateIncidentOptions = {},
+): GeneratedIncident {
   const inject = FAULT_REGISTRY[fault];
   if (!inject) throw new Error(`No injector registered for fault "${fault}"`);
 
@@ -114,7 +130,21 @@ export function generateOneIncident(fault: string, incidentId: string): Generate
 
   const durationMinutes = 12 + Math.floor(scheduleRng() * 9); // 12-20 minutes of active fault signal
   const baseline = generateBaselineTraffic(incidentId, startedAt, durationMinutes + 5);
-  const faultResult = inject(incidentId, startedAt);
+  const primaryFaultResult = inject(incidentId, startedAt);
+  const scenario = options.scenario ?? "standard";
+  const faultResult = applyScenario({
+    incidentId,
+    startedAt,
+    primaryFault: fault,
+    primary: primaryFaultResult,
+    scenario,
+  });
+  if (options.seed !== undefined) {
+    faultResult.manifest.seed = options.seed;
+  }
+  if (faultResult.manifest.scenario === undefined) {
+    faultResult.manifest.scenario = scenario;
+  }
 
   const logEvents = [...baseline.logEvents, ...faultResult.logEvents].sort((a, b) =>
     a.timestamp.localeCompare(b.timestamp),
@@ -151,22 +181,99 @@ export function generateOneIncident(fault: string, incidentId: string): Generate
   return { incident, manifest: faultResult.manifest, logEvents, metricEvents };
 }
 
+export interface GenerateIncidentsCliArgs {
+  seeds: number[] | null;
+  perSeedCount: number;
+}
+
+function parsePositiveInt(raw: string, flag: string): number {
+  const value = Number(raw.trim());
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new Error(`Invalid value for ${flag}: "${raw}" (expected a positive integer)`);
+  }
+  return value;
+}
+
+export function parseGenerateCliArgs(argv: string[] = process.argv.slice(2)): GenerateIncidentsCliArgs {
+  let seeds: number[] | null = null;
+  let perSeedCount: number | undefined;
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i]!;
+    const [flag, inlineValue] = arg.includes("=") ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg, undefined];
+    const nextValue = () => {
+      if (inlineValue !== undefined) return inlineValue;
+      const value = argv[i + 1];
+      if (value === undefined) throw new Error(`Missing value for ${flag}`);
+      i += 1;
+      return value;
+    };
+
+    if (flag === "--seeds") {
+      const raw = nextValue();
+      if (raw.includes(",")) {
+        seeds = raw.split(",").map((part) => parsePositiveInt(part, "--seeds"));
+      } else {
+        const count = parsePositiveInt(raw, "--seeds");
+        seeds = Array.from({ length: count }, (_, index) => index + 1);
+      }
+    } else if (flag === "--count") {
+      perSeedCount = parsePositiveInt(nextValue(), "--count");
+    }
+  }
+
+  return {
+    seeds,
+    perSeedCount: perSeedCount ?? (seeds === null ? INCIDENTS_PER_FAULT : MULTI_SEED_DEFAULT_COUNT),
+  };
+}
+
+interface IndexEntry {
+  id: string;
+  fault: string;
+  severity: Severity;
+  seed?: number;
+  scenario?: string;
+}
+
+function writeGeneratedIncident(incidentId: string, fault: string, options: GenerateIncidentOptions, indexEntries: IndexEntry[]): void {
+  const generated = generateOneIncident(fault, incidentId, options);
+  const filePath = path.join(OUTPUT_DIR, `${incidentId}.json`);
+  writeFileSync(filePath, JSON.stringify(generated, null, 2) + "\n", "utf-8");
+  indexEntries.push({
+    id: incidentId,
+    fault,
+    severity: generated.incident.severity,
+    ...(options.seed !== undefined ? { seed: options.seed } : {}),
+    ...(generated.manifest.scenario ? { scenario: generated.manifest.scenario } : {}),
+  });
+}
+
 function main() {
+  const args = parseGenerateCliArgs();
   mkdirSync(OUTPUT_DIR, { recursive: true });
 
-  const indexEntries: Array<{ id: string; fault: string; severity: Severity }> = [];
-  let counter = 0;
+  const indexEntries: IndexEntry[] = [];
 
-  for (const fault of FAULT_SLUGS) {
-    for (let i = 0; i < INCIDENTS_PER_FAULT; i++) {
-      counter += 1;
-      const incidentId = `INC-${zeroPad(counter, 4)}`;
-      const generated = generateOneIncident(fault, incidentId);
-
-      const filePath = path.join(OUTPUT_DIR, `${incidentId}.json`);
-      writeFileSync(filePath, JSON.stringify(generated, null, 2) + "\n", "utf-8");
-
-      indexEntries.push({ id: incidentId, fault, severity: generated.incident.severity });
+  if (args.seeds === null) {
+    let counter = 0;
+    for (const fault of FAULT_SLUGS) {
+      for (let i = 0; i < INCIDENTS_PER_FAULT; i += 1) {
+        counter += 1;
+        writeGeneratedIncident(`INC-${zeroPad(counter, 4)}`, fault, { scenario: "standard" }, indexEntries);
+      }
+    }
+  } else {
+    for (const seed of args.seeds) {
+      let sequence = 0;
+      for (const fault of FAULT_SLUGS) {
+        for (let i = 0; i < args.perSeedCount; i += 1) {
+          sequence += 1;
+          const scenario = HARD_SCENARIO_CYCLE[i % HARD_SCENARIO_CYCLE.length] ?? "standard";
+          const incidentId = `INC-${zeroPad(seed, 2)}-${zeroPad(sequence, 4)}`;
+          writeGeneratedIncident(incidentId, fault, { scenario, seed }, indexEntries);
+        }
+      }
     }
   }
 
@@ -174,6 +281,9 @@ function main() {
   writeFileSync(indexPath, JSON.stringify(indexEntries, null, 2) + "\n", "utf-8");
 
   console.log(`Generated ${indexEntries.length} incidents across ${FAULT_SLUGS.length} fault types.`);
+  if (args.seeds !== null) {
+    console.log(`Seeds: ${args.seeds.join(", ")}; count per seed per fault: ${args.perSeedCount}`);
+  }
   console.log(`Wrote manifests to ${OUTPUT_DIR}`);
 }
 

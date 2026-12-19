@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { computeEvaluationSummary, type EvaluationCase } from "@/lib/evaluation/metrics";
+import {
+  computeConfidenceInterval95,
+  computeEvaluationSummary,
+  computeMultiSeedSummary,
+  type EvaluationCase,
+} from "@/lib/evaluation/metrics";
 
 function baseCase(overrides: Partial<EvaluationCase> = {}): EvaluationCase {
   return {
@@ -116,5 +121,53 @@ describe("computeEvaluationSummary", () => {
     expect(summary.averageTotalTokensPerInvestigation).toBe(2300);
     expect(summary.estimatedCostPerInvestigationUsd).toBeCloseTo(0.004, 10);
     expect(summary.totalEstimatedCostUsd).toBeCloseTo(0.008, 10);
+  });
+});
+
+describe("computeConfidenceInterval95", () => {
+  it("returns zeros for an empty sample", () => {
+    expect(computeConfidenceInterval95([])).toEqual({ mean: 0, lower: 0, upper: 0, halfWidth: 0, n: 0 });
+  });
+
+  it("returns a zero-width interval for a single value", () => {
+    expect(computeConfidenceInterval95([0.75])).toEqual({ mean: 0.75, lower: 0.75, upper: 0.75, halfWidth: 0, n: 1 });
+  });
+
+  it("uses Student's t critical value for small samples", () => {
+    // [0, 1, 1] -> mean 2/3, sample sd 1/sqrt(3), se 1/3, t(0.975, df=2)=4.303
+    const ci = computeConfidenceInterval95([0, 1, 1]);
+    expect(ci.mean).toBeCloseTo(2 / 3, 10);
+    expect(ci.halfWidth).toBeCloseTo(4.303 / 3, 6);
+    expect(ci.lower).toBeCloseTo(2 / 3 - 4.303 / 3, 6);
+    expect(ci.upper).toBeCloseTo(2 / 3 + 4.303 / 3, 6);
+    expect(ci.n).toBe(3);
+  });
+});
+
+describe("computeMultiSeedSummary", () => {
+  it("handles a single seed edge case (n=1, zero-width CI)", () => {
+    const summary = computeMultiSeedSummary([
+      { seed: 1, cases: [baseCase({ predictedRootCauses: ["db_connection_pool_exhaustion"] })] },
+    ]);
+    expect(summary.seedCount).toBe(1);
+    expect(summary.seeds).toEqual([1]);
+    expect(summary.metrics.top1Accuracy).toEqual({ mean: 1, lower: 1, upper: 1, halfWidth: 0, n: 1 });
+    expect(summary.pooled.caseCount).toBe(1);
+  });
+
+  it("aggregates per-seed means with a 95% CI and clamps proportions to [0,1]", () => {
+    const summary = computeMultiSeedSummary([
+      { seed: 1, cases: [baseCase({ predictedRootCauses: ["db_connection_pool_exhaustion"] })] },
+      { seed: 2, cases: [baseCase({ predictedRootCauses: ["cpu_spike"] })] },
+      { seed: 3, cases: [baseCase({ predictedRootCauses: ["db_connection_pool_exhaustion"] })] },
+    ]);
+    expect(summary.seedCount).toBe(3);
+    expect(summary.seeds).toEqual([1, 2, 3]);
+    expect(summary.metrics.top1Accuracy.mean).toBeCloseTo(2 / 3, 10);
+    expect(summary.metrics.top1Accuracy.lower).toBeGreaterThanOrEqual(0);
+    expect(summary.metrics.top1Accuracy.upper).toBeLessThanOrEqual(1);
+    expect(summary.metrics.top1Accuracy.lower).toBeLessThan(summary.metrics.top1Accuracy.mean);
+    expect(summary.metrics.top1Accuracy.upper).toBeGreaterThan(summary.metrics.top1Accuracy.mean);
+    expect(summary.pooled.caseCount).toBe(3);
   });
 });

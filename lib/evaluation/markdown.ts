@@ -18,6 +18,10 @@ function tokens(value: number | undefined): string {
   return Math.round(value ?? 0).toLocaleString("en-US");
 }
 
+function interval(ci: { mean: number; halfWidth: number; n: number }): string {
+  return `${pct(ci.mean)} ± ${((ci.halfWidth ?? 0) * 100).toFixed(1)}% (n=${ci.n})`;
+}
+
 function buildBenchmarkRows(report: EvaluationReport): EvaluationBenchmarkEntry[] {
   if (report.benchmarks && report.benchmarks.length > 0) {
     return report.benchmarks;
@@ -53,7 +57,7 @@ export function formatEvaluationMarkdown(report: EvaluationReport): string {
   lines.push("# Incident Investigator Evaluation Benchmark");
   lines.push("");
   lines.push(`- **Generated at:** ${report.generatedAt}`);
-  lines.push(`- **Dataset:** ${report.datasetSize} synthetic incidents (${report.splitCounts.dev} dev / ${report.splitCounts.validation} validation / ${report.splitCounts.test} held-out test)`);
+  lines.push(`- **Dataset:** ${report.datasetSize} ${report.dataset ?? "synthetic"} incidents (${report.splitCounts.dev} dev / ${report.splitCounts.validation} validation / ${report.splitCounts.test} held-out test)`);
   lines.push(`- **Primary LLM model:** \`${report.model}\``);
   lines.push(`- **Embedding model:** \`${report.embeddingModel}\``);
   lines.push("");
@@ -78,6 +82,29 @@ export function formatEvaluationMarkdown(report: EvaluationReport): string {
     );
   }
   lines.push("");
+
+  const ciRows = rows.filter((row) => row.multiSeed);
+  if (ciRows.length > 0 || report.multiSeed) {
+    lines.push("## Multi-Seed Aggregation (Mean ± 95% Confidence Interval)");
+    lines.push("");
+    lines.push(
+      "| Evaluator / Model | Seeds | Top-1 Acc. | Top-3 Acc. | Evidence Recall | Cited Evidence Recall |",
+    );
+    lines.push("| --- | ---: | ---: | ---: | ---: | ---: |");
+    for (const row of rows) {
+      const ms = row.multiSeed;
+      if (!ms) continue;
+      lines.push(
+        `| ${row.label} | ${ms.seedCount} | ${interval(ms.metrics.top1Accuracy)} | ${interval(ms.metrics.top3Accuracy)} | ${interval(ms.metrics.evidenceRecallAt5)} | ${interval(ms.metrics.citedEvidenceRecall)} |`,
+      );
+    }
+    if (report.multiSeed && !rows.some((row) => row.multiSeed)) {
+      lines.push(
+        `| ${report.model} | ${report.multiSeed.seedCount} | ${interval(report.multiSeed.metrics.top1Accuracy)} | ${interval(report.multiSeed.metrics.top3Accuracy)} | ${interval(report.multiSeed.metrics.evidenceRecallAt5)} | ${interval(report.multiSeed.metrics.citedEvidenceRecall)} |`,
+      );
+    }
+    lines.push("");
+  }
 
   lines.push("## Token Usage & Cost Breakdown per Investigation");
   lines.push("");
@@ -122,6 +149,20 @@ export function formatEvaluationMarkdown(report: EvaluationReport): string {
   lines.push(
     `- **D. Vector-only vs. hybrid retrieval (Top-1 runbook match rate):** Vector-only ${pct(report.ablations.d_vector_only_vs_hybrid_retrieval.vectorOnlyTop1RunbookMatchRate)} vs. hybrid ${pct(report.ablations.d_vector_only_vs_hybrid_retrieval.hybridTop1RunbookMatchRate)}`,
   );
+  const topologyAblation = report.ablations.e_topology_ranking_on_vs_off;
+  if (topologyAblation) {
+    lines.push("");
+    lines.push("| Ablation | Arm | Top-1 Acc. | Top-3 Acc. | Evidence Recall | Cited Evidence Recall | Failure Rate |");
+    lines.push("| --- | --- | ---: | ---: | ---: | ---: | ---: |");
+    const withT = topologyAblation.withTopology;
+    const withoutT = topologyAblation.withoutTopology;
+    lines.push(
+      `| E. Topology ranking weight | topologySupport on | ${pct(withT.top1Accuracy)} | ${pct(withT.top3Accuracy)} | ${pct(withT.evidenceRecallAt5)} | ${pct(withT.citedEvidenceRecall)} | ${pct(withT.failureRate)} |`,
+    );
+    lines.push(
+      `| E. Topology ranking weight | topologySupport off | ${pct(withoutT.top1Accuracy)} | ${pct(withoutT.top3Accuracy)} | ${pct(withoutT.evidenceRecallAt5)} | ${pct(withoutT.citedEvidenceRecall)} | ${pct(withoutT.failureRate)} |`,
+    );
+  }
   lines.push("");
 
   const casesWithDetails = rows.filter((r) => r.caseResults && r.caseResults.length > 0);
