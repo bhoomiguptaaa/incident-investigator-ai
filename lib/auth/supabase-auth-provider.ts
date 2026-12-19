@@ -1,9 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import type { AuthProvider, AuthResult } from "@/lib/auth/types";
 import type { CookieAdapter } from "@/lib/auth/cookie-adapter";
+import { normalizeSupabaseUrl } from "@/lib/config/supabase-url";
 
 export function createSupabaseAuthProvider(cookies: CookieAdapter, url: string, anonKey: string): AuthProvider {
-  const client = createServerClient(url, anonKey, { cookies });
+  const client = createServerClient(normalizeSupabaseUrl(url), anonKey, { cookies });
 
   function toResult(data: { user: { id: string; email?: string } | null }, error: { message: string } | null): AuthResult {
     if (error || !data.user) return { user: null, error: error?.message ?? "Authentication failed" };

@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { normalizeSupabaseUrl } from "@/lib/config/supabase-url";
 import type { Repository } from "@/lib/db/repository";
 import type {
   Incident,
@@ -145,8 +146,33 @@ function recommendationFromRow(row: Record<string, unknown>): Recommendation {
   };
 }
 
+interface SupabaseErrorShape {
+  code?: string;
+  message?: string;
+  details?: string | null;
+  hint?: string | null;
+}
+
+/**
+ * PostgREST errors are plain objects, not Error instances. Throwing them raw
+ * hides the code/message in the Next.js error overlay and breaks stack traces.
+ * Wrap every failure in a real Error that carries the operation and all
+ * PostgREST diagnostic fields.
+ */
+export function supabaseError(operation: string, error: SupabaseErrorShape): Error {
+  const code = error.code ?? "unknown";
+  const message = error.message ?? "Unknown Supabase error";
+  const details = error.details ? ` details=${error.details}` : "";
+  const hint = error.hint ? ` hint=${error.hint}` : "";
+  const wrapped = new Error(`Supabase ${operation} failed [${code}]: ${message}${details}${hint}`, {
+    cause: error,
+  });
+  wrapped.name = "SupabaseError";
+  return wrapped;
+}
+
 export function createSupabaseRepository(url: string, serviceRoleKey: string): Repository {
-  return createSupabaseRepositoryFromClient(createClient(url, serviceRoleKey));
+  return createSupabaseRepositoryFromClient(createClient(normalizeSupabaseUrl(url), serviceRoleKey));
 }
 
 export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repository {
@@ -162,12 +188,12 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
       const { data, error } = ownerId
         ? await query.or(`owner_id.is.null,owner_id.eq.${ownerId}`)
         : await query.is("owner_id", null);
-      if (error) throw error;
+      if (error) throw supabaseError("select incidents", error);
       return (data ?? []).map(incidentFromRow);
     },
     async getIncident(id, ownerId) {
       const { data, error } = await client.from("incidents").select("*").eq("id", id).maybeSingle();
-      if (error) throw error;
+      if (error) throw supabaseError("get incident", error);
       if (!data) return null;
       const incident = incidentFromRow(data);
       if (incident.ownerId !== null && incident.ownerId !== ownerId) return null;
@@ -185,17 +211,17 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
         affected_services: incident.affectedServices,
         owner_id: incident.ownerId,
       });
-      if (error) throw error;
+      if (error) throw supabaseError("upsert incident", error);
     },
 
     async listServices() {
       const { data, error } = await client.from("services").select("*");
-      if (error) throw error;
+      if (error) throw supabaseError("list services", error);
       return (data ?? []) as Service[];
     },
     async listServiceDependencies() {
       const { data, error } = await client.from("service_dependencies").select("*");
-      if (error) throw error;
+      if (error) throw supabaseError("list service dependencies", error);
       return (data ?? []).map((row: Record<string, unknown>) => ({
         sourceService: row.source_service as string,
         targetService: row.target_service as string,
@@ -203,24 +229,24 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
     },
     async upsertService(service: Service) {
       const { error } = await client.from("services").upsert(service);
-      if (error) throw error;
+      if (error) throw supabaseError("upsert service", error);
     },
     async upsertServiceDependency(dependency: ServiceDependency) {
       const { error } = await client.from("service_dependencies").upsert({
         source_service: dependency.sourceService,
         target_service: dependency.targetService,
       });
-      if (error) throw error;
+      if (error) throw supabaseError("upsert service dependency", error);
     },
 
     async listLogEvents(incidentId) {
       const { data, error } = await client.from("log_events").select("*").eq("incident_id", incidentId);
-      if (error) throw error;
+      if (error) throw supabaseError("list log events", error);
       return (data ?? []).map(logEventFromRow);
     },
     async listMetricEvents(incidentId) {
       const { data, error } = await client.from("metric_events").select("*").eq("incident_id", incidentId);
-      if (error) throw error;
+      if (error) throw supabaseError("list metric events", error);
       return (data ?? []).map(metricEventFromRow);
     },
     async insertLogEvents(events: LogEvent[]) {
@@ -240,7 +266,7 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
           count: e.count,
         })),
       );
-      if (error) throw error;
+      if (error) throw supabaseError("upsert log events", error);
     },
     async insertMetricEvents(events: MetricEvent[]) {
       if (events.length === 0) return;
@@ -255,12 +281,12 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
           value: e.value,
         })),
       );
-      if (error) throw error;
+      if (error) throw supabaseError("upsert metric events", error);
     },
 
     async listDocuments() {
       const { data, error } = await client.from("documents").select("*");
-      if (error) throw error;
+      if (error) throw supabaseError("list documents", error);
       return (data ?? []).map(documentFromRow);
     },
     async upsertDocument(document: DocumentRecord) {
@@ -271,7 +297,7 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
         doc_type: document.docType,
         embedding: document.embedding,
       });
-      if (error) throw error;
+      if (error) throw supabaseError("upsert document", error);
     },
 
     async saveAnalysisRun(run: AnalysisRun) {
@@ -284,7 +310,7 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
         status: run.status,
         created_at: run.createdAt,
       });
-      if (error) throw error;
+      if (error) throw supabaseError("insert analysis run", error);
     },
     async savePredictions(predictions: Prediction[]) {
       if (predictions.length === 0) return;
@@ -297,7 +323,7 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
           confidence: p.confidence,
         })),
       );
-      if (error) throw error;
+      if (error) throw supabaseError("insert predictions", error);
     },
     async saveEvidence(evidenceList: Evidence[]) {
       if (evidenceList.length === 0) return;
@@ -310,7 +336,7 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
           support_type: e.supportType,
         })),
       );
-      if (error) throw error;
+      if (error) throw supabaseError("insert evidence", error);
     },
     async saveRecommendations(recommendations: Recommendation[]) {
       if (recommendations.length === 0) return;
@@ -322,7 +348,7 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
           priority: r.priority,
         })),
       );
-      if (error) throw error;
+      if (error) throw supabaseError("insert recommendations", error);
     },
 
     async getLatestAnalysisRun(incidentId) {
@@ -333,22 +359,22 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
-      if (error) throw error;
+      if (error) throw supabaseError("get latest analysis run", error);
       return data ? analysisRunFromRow(data) : null;
     },
     async getPredictionsForRun(analysisRunId) {
       const { data, error } = await client.from("predictions").select("*").eq("analysis_run_id", analysisRunId);
-      if (error) throw error;
+      if (error) throw supabaseError("get predictions for run", error);
       return (data ?? []).map(predictionFromRow);
     },
     async getEvidenceForPrediction(predictionId) {
       const { data, error } = await client.from("evidence").select("*").eq("prediction_id", predictionId);
-      if (error) throw error;
+      if (error) throw supabaseError("get evidence for prediction", error);
       return (data ?? []).map(evidenceFromRow);
     },
     async getRecommendationsForRun(analysisRunId) {
       const { data, error } = await client.from("recommendations").select("*").eq("analysis_run_id", analysisRunId);
-      if (error) throw error;
+      if (error) throw supabaseError("get recommendations for run", error);
       return (data ?? []).map(recommendationFromRow);
     },
 
@@ -360,11 +386,11 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
         rating: feedback.rating,
         created_at: feedback.createdAt,
       });
-      if (error) throw error;
+      if (error) throw supabaseError("insert feedback", error);
     },
     async listFeedback() {
       const { data, error } = await client.from("feedback").select("*");
-      if (error) throw error;
+      if (error) throw supabaseError("list feedback", error);
       return (data ?? []).map((row: Record<string, unknown>) => ({
         id: row.id as string,
         incidentId: (row.incident_id as string | null) ?? null,
@@ -390,14 +416,14 @@ export function createSupabaseRepositoryFromClient(client: SupabaseClient): Repo
         error: metric.error,
         created_at: metric.createdAt,
       });
-      if (error) throw error;
+      if (error) throw supabaseError("insert investigation metric", error);
     },
     async listInvestigationMetrics() {
       const { data, error } = await client
         .from("investigation_metrics")
         .select("*")
         .order("created_at", { ascending: false });
-      if (error) throw error;
+      if (error) throw supabaseError("list investigation metrics", error);
       return (data ?? []).map(investigationMetricFromRow);
     },
   };
