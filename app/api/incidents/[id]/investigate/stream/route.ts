@@ -24,7 +24,8 @@ export const maxDuration = 60;
 
 // Overall budget for investigation + persistence, comfortably below the 60s
 // Vercel limit so the stream can emit an error event instead of a timeout.
-export const INVESTIGATION_STREAM_DEADLINE_MS = 40_000;
+const INVESTIGATION_STREAM_DEADLINE_MS = 40_000;
+const STREAM_KEEPALIVE_INTERVAL_MS = 5_000;
 
 function withDeadline<T>(promise: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -123,17 +124,41 @@ export const POST = withRequestLog(
     const modelNameForFailure = llmProvider.model ?? llmProvider.name;
     const encoder = new TextEncoder();
 
+    let closed = false;
+    let keepaliveTimer: ReturnType<typeof setInterval> | undefined;
+    const stopKeepalive = () => {
+      if (keepaliveTimer !== undefined) {
+        clearInterval(keepaliveTimer);
+        keepaliveTimer = undefined;
+      }
+    };
+
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
-        let closed = false;
         const send = (event: InvestigationStreamEvent) => {
           if (closed) return;
           try {
             controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
           } catch (sendError) {
+            closed = true;
+            stopKeepalive();
             console.error(`Failed to enqueue stream event for ${incident.id}:`, sendError);
           }
         };
+
+        const onRequestAbort = () => {
+          closed = true;
+          stopKeepalive();
+        };
+        request.signal?.addEventListener("abort", onRequestAbort, { once: true });
+
+        keepaliveTimer = setInterval(() => {
+          send({
+            type: "keepalive",
+            incidentId: incident.id,
+            timestamp: new Date().toISOString(),
+          });
+        }, STREAM_KEEPALIVE_INTERVAL_MS);
 
         let phase: "investigation" | "persist" = "investigation";
         try {
@@ -204,6 +229,8 @@ export const POST = withRequestLog(
             error: classified.message,
           });
         } finally {
+          stopKeepalive();
+          request.signal?.removeEventListener("abort", onRequestAbort);
           if (!closed) {
             closed = true;
             try {
@@ -214,6 +241,10 @@ export const POST = withRequestLog(
           }
         }
       },
+      cancel() {
+        closed = true;
+        stopKeepalive();
+      },
     });
 
     return new NextResponse(stream, {
@@ -222,6 +253,7 @@ export const POST = withRequestLog(
         "Content-Type": "application/x-ndjson; charset=utf-8",
         "Cache-Control": "no-cache, no-transform",
         "X-Accel-Buffering": "no",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   },

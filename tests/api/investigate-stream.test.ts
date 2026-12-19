@@ -191,5 +191,65 @@ describe("POST /api/incidents/:id/investigate/stream", () => {
       expect(metrics[0]?.status).toBe("failed");
       expect(metrics[0]?.error).toBeTruthy();
     });
+
+    it("emits periodic keepalive events while awaiting a slow LLM call and closes cleanly on demo fallback", async () => {
+      vi.useFakeTimers();
+      process.env.DEMO_MODE = "true";
+      resetProvidersForTests();
+      resetRateLimiterForTests();
+
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      // Mock fetch: embeddings succeed fast, generateContent stalls past the 10s DEMO_MODE timeout.
+      globalThis.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
+        const target = String(url);
+        if (target.includes("batchEmbedContents")) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () => ({ embeddings: [{ values: new Array(768).fill(0.1) }] }),
+            text: async () => "",
+          } as Response);
+        }
+        return new Promise<Response>((_, reject) => {
+          const signal = init?.signal;
+          const onAbort = () =>
+            reject(signal?.reason ?? new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+          if (signal?.aborted) {
+            onAbort();
+            return;
+          }
+          signal?.addEventListener("abort", onAbort, { once: true });
+        });
+      }) as unknown as typeof fetch;
+
+      try {
+        const response = await investigateStream(postRequest(), { params: Promise.resolve({ id: incident.id }) });
+        expect(response.status).toBe(200);
+        const textPromise = response.text();
+
+        // Advance past two 5s keepalive ticks and the 10s demo timeout so fallback completes.
+        await vi.advanceTimersByTimeAsync(11_000);
+        const events = parseEvents(await textPromise);
+
+        const types = events.map((event) => event.type);
+        expect(types).toContain("telemetry");
+        expect(types).toContain("context");
+        expect(types).toContain("keepalive");
+        expect(types[types.length - 1]).toBe("final");
+
+        const finalEvent = events[events.length - 1]!;
+        if (finalEvent.type === "final") {
+          expect(finalEvent.report.analysisRun.model).toBe("mock");
+          expect(finalEvent.report.fallbackReason).toBe("Gemini timeout — fell back to mock");
+        }
+      } finally {
+        delete process.env.DEMO_MODE;
+        vi.useRealTimers();
+        errSpy.mockRestore();
+        warnSpy.mockRestore();
+      }
+    });
   });
 });
